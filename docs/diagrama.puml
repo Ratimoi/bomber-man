@@ -37,21 +37,33 @@ package excecoes {
 
 package gui {
     class JanelaPrincipal {
+        - arquivos: GerenciadorArquivo
+        - jogoAtual: Jogo
         - painelJogo: PainelJogo
         - painelMenu: PainelMenu
 
+        + encerrarPrograma(): void
         + mostrarFimDeJogo(venceu: boolean): void
-        + mostrarJogo(j: Jogo): void
+        + mostrarJogo(jogo: Jogo): void
         + mostrarMenu(): void
+        + sairDoJogo(): void
     }
 
     class PainelJogo {
+        - emDialogo: boolean
+        - janela: JanelaPrincipal
         - jogo: Jogo
+        - relogio: Timer
 
-        + paintComponent(g: Graphics): void
+        + iniciar(): void
+        + iniciarTempoReal(): void
+        + parar(): void
     }
 
     class PainelMenu {
+        - arquivos: GerenciadorArquivo
+        - janela: JanelaPrincipal
+
         + onCarregar(): void
         + onJogar(): void
         + onRanking(): void
@@ -81,10 +93,14 @@ package java.lang {
     exception Exception
 
     interface Runnable
+
+    class Thread
 }
 
 package javax.swing {
     class JFrame
+
+    class Timer
 
     class JPanel
 }
@@ -155,6 +171,7 @@ package modelo {
 
             + agir(tab: Tabuleiro, j: Jogador): void
             + {abstract} decidirMovimento(tab: Tabuleiro, j: Jogador): Direcao
+            + getIntervaloMs(): int
             + getPontos(): int
         }
 
@@ -248,6 +265,32 @@ package modelo {
         }
     }
 
+    package threads {
+        abstract class ThreadJogo {
+            # jogo: Jogo
+            - ativa: boolean
+
+            # {abstract} ciclo(): boolean
+            # {abstract} intervaloMs(): long
+            + parar(): void
+            + run(): void
+        }
+
+        class ThreadBomba {
+            - bomba: Bomba
+
+            # ciclo(): boolean
+            # intervaloMs(): long
+        }
+
+        class ThreadInimigo {
+            - inimigo: Inimigo
+
+            # ciclo(): boolean
+            # intervaloMs(): long
+        }
+    }
+
     class Celula {
         - bloco: Bloco
         - bomba: Bomba
@@ -313,45 +356,61 @@ package modelo {
         - dificuldade: Dificuldade
         - estado: EstadoJogo
         - fogo: List<Posicao>
+        - fogoAteMs: long
         - inicioMs: long
         - inimigos: Inimigo[]
         - jogador: Jogador
         - mensagens: List<String>
         - modoDebug: boolean
         - nomeJogador: String
+        - ouvinte: Runnable
+        - pausado: boolean
+        - pausadoDesdeMs: long
         - reinicioPendente: boolean
         - semente: long
         - tabuleiro: Tabuleiro
         - tempoAnteriorMs: long
+        - tempoReal: boolean
+        - threads: List<ThreadJogo>
         - turno: int
 
+        + agirInimigo(inimigo: Inimigo): boolean
         + alternarDebug(): void
         + atualizarBombas(): void
+        + continuar(): void
+        + encerrar(): void
         + esperar(): void
         + getBombas(): Bomba[]
         + getDicasRestantes(): int
         + getDificuldade(): Dificuldade
         + getEstado(): EstadoJogo
+        + getFogo(): List<Posicao>
         + getInimigos(): Inimigo[]
         + getInimigosRestantes(): int
         + getJogador(): Jogador
         + getMensagens(): List<String>
         + getSemente(): long
+        + getSimboloNaPosicao(posicao: Posicao): char
         + getTabuleiro(): Tabuleiro
         + getTempoSegundos(): long
         + getTurno(): int
         + imprimir(): void
         + iniciar(): void
         + isModoDebug(): boolean
+        + isPausado(): boolean
         + isReinicioPendente(): boolean
+        + isTempoReal(): boolean
         + moverInimigos(): void
         + moverJogador(dir: Direcao): void
-        + pedirDica(): String
+        + pausar(): void
+        + pedirDica(centro: Posicao): String
         + plantarBomba(): void
         + processarTurno(cmd: char): void
         + reiniciarFase(): void
         + reiniciarJogo(): void
+        + setOuvinte(ouvinte: Runnable): void
         + restaurar(tab: Tabuleiro, j: Jogador, inimigos: List<Inimigo>, bombas: List<Bomba>, turno: int, dicas: int, debug: boolean, semente: long, tempo: long): void
+        + tickBomba(bomba: Bomba): boolean
         + todosInimigosDerrotados(): boolean
         + vencer(): void
         + verificarColisoes(): void
@@ -362,6 +421,7 @@ package modelo {
         - coluna: int
         - linha: int
 
+        + {static} deCoordenada(texto: String): Posicao
         + getColuna(): int
         + getLinha(): int
     }
@@ -482,6 +542,15 @@ Item <|-- PortaSaida
 Item <|-- PowerUp
 
 JanelaPrincipal <.. Main : cria
+JanelaPrincipal ..> GerenciadorArquivo : usa
+JanelaPrincipal ..> Ranking : registra
+JanelaPrincipal ..> RegistroRanking : cria
+PainelJogo "1" --> "1" JanelaPrincipal
+PainelMenu "1" --> "1" JanelaPrincipal
+PainelMenu ..> GerenciadorArquivo : usa
+PainelJogo ..> Timer : usa
+PainelJogo ..> LimiteDicaException : trata
+PainelJogo ..> MovimentoInvalidoException : trata
 JanelaPrincipal *-- "1" PainelJogo
 JanelaPrincipal *-- "1" PainelMenu
 
@@ -493,6 +562,8 @@ Jogo "1" *-- "0..*" Bomba
 Jogo "1" *-- "0..*" Inimigo
 Jogo "1" *-- "1" Jogador
 Jogo "1" <-- PainelJogo
+Jogo ..> Runnable : notifica
+Jogo "1" *-- "0..*" ThreadJogo
 Jogo <.. PainelMenu : cria
 Jogo "1" *-- "1" Tabuleiro
 
@@ -501,6 +572,13 @@ JogoException <.. Jogo : lança
 JogoException <|-- LimiteBombaException
 JogoException <|-- LimiteDicaException
 JogoException <|-- MovimentoInvalidoException
+
+Thread <|-- ThreadJogo
+ThreadJogo <|-- ThreadBomba
+ThreadJogo <|-- ThreadInimigo
+ThreadBomba ..> Bomba : cronometra
+ThreadInimigo ..> Inimigo : move
+Jogo <.. ThreadJogo : chama
 
 JPanel <|-- PainelJogo
 JPanel <|-- PainelMenu
