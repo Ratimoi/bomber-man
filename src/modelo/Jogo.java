@@ -32,6 +32,7 @@ public class Jogo {
     private Inimigo[] inimigos;
     private Jogador jogador;
     private final Mensagens mensagens = new Mensagens();
+    private final Colisoes colisoes = new Colisoes(this);
     private boolean modoDebug;
     private Runnable ouvinte;
     private final Relogio relogio = new Relogio();
@@ -112,6 +113,10 @@ public class Jogo {
         return modoDebug;
     }
 
+    void marcarReinicioPendente() {
+        this.reinicioPendente = true;
+    }
+
     public synchronized boolean isReinicioPendente() {
         return reinicioPendente;
     }
@@ -190,7 +195,7 @@ public class Jogo {
 
     private void aplicarDanoExplosao(Explosao explosao) {
         if (!jogador.isDestruido() && explosao.atinge(jogador.getPosicao())) {
-            jogadorAtingido("Voce foi atingido pela explosao!");
+            colisoes.jogadorAtingido("Voce foi atingido pela explosao!");
         }
 
         for (Inimigo inimigo : inimigos) {
@@ -245,35 +250,6 @@ public class Jogo {
         aplicarDanoExplosao(explosao);
     }
 
-    private void jogadorAtingido(String motivo) {
-        if (reinicioPendente || jogador.isDestruido()) {
-            return;
-        }
-
-        jogador.receberDano(this.tabuleiro);
-
-        if (jogador.isDestruido()) {
-            registrar(motivo + " Suas vidas acabaram.");
-        } else {
-            reinicioPendente = true;
-            registrar(motivo + " Vidas restantes: " + jogador.getVidas() + ".");
-        }
-    }
-
-    /** O inimigo age, mas volta atras se terminar na mesma casa de outro inimigo vivo. */
-    private void agirSemSobrepor(Inimigo inimigo) {
-        Posicao anterior = inimigo.getPosicao();
-
-        inimigo.agir(this.tabuleiro, this.jogador);
-
-        for (Inimigo outro : inimigos) {
-            if (outro != inimigo && !outro.isDestruido() && outro.getPosicao().mesmaCasa(inimigo.getPosicao())) {
-                inimigo.setPosicao(anterior);
-                return;
-            }
-        }
-    }
-
     private void adicionarFogo(List<Posicao> celulas) {
         fogo.adicionar(celulas, tempoReal);
     }
@@ -312,7 +288,7 @@ public class Jogo {
         }
     }
 
-    private void registrar(String mensagem) {
+    void registrar(String mensagem) {
         mensagens.registrar(mensagem);
     }
 
@@ -366,7 +342,7 @@ public class Jogo {
     public synchronized void moverInimigos() {
         for (Inimigo inimigo : inimigos) {
             if (!inimigo.isDestruido()) {
-                agirSemSobrepor(inimigo);
+                colisoes.agirSemSobrepor(inimigo);
             }
         }
     }
@@ -491,7 +467,7 @@ public class Jogo {
             return true;
         }
 
-        agirSemSobrepor(inimigo);
+        colisoes.agirSemSobrepor(inimigo);
         verificarColisoes();
         verificarFimJogo();
         notificar();
@@ -547,16 +523,7 @@ public class Jogo {
     }
 
     public synchronized void verificarColisoes() {
-        if (jogador.isDestruido()) {
-            return;
-        }
-
-        for (Inimigo inimigo : inimigos) {
-            if (!inimigo.isDestruido() && inimigo.getPosicao().mesmaCasa(jogador.getPosicao())) {
-                jogadorAtingido("Um inimigo te pegou!");
-                return;
-            }
-        }
+        colisoes.verificar();
     }
 
     public synchronized boolean todosInimigosDerrotados() {
