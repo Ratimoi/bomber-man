@@ -1,9 +1,9 @@
 package modelo;
 
 public enum Dificuldade {
-    FACIL("mapas/facil.txt", 5, 0.30),
-    MEDIO("mapas/medio.txt", 10, 0.40),
-    DIFICIL("mapas/dificil.txt", 15, 0.50);
+    FACIL("data/mapas/facil.txt", 5, 0.30),
+    MEDIO("data/mapas/medio.txt", 10, 0.40),
+    DIFICIL("data/mapas/dificil.txt", 15, 0.50);
 
     private String arquivoMapa;
     private int quantidadeInimigos;

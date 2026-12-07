@@ -83,9 +83,9 @@ tabuleiro usa as mesmas letras sobre círculos e blocos coloridos.
 
 | Arquivo | Conteúdo |
 |---------|----------|
-| `saves/jogo_salvo.txt` | partida salva (menu de pausa → salvar) |
-| `ranking.txt` | ranking, uma linha `nome;pontuação;tempo` por jogador |
-| `mapas/*.txt` | layouts dos mapas (`█` parede, `.` livre); podem ser editados |
+| `data/saves/jogo_salvo.txt` | partida salva (menu de pausa → salvar) |
+| `data/ranking.txt` | ranking, uma linha `nome;pontuação;tempo` por jogador |
+| `data/mapas/*.txt` | layouts dos mapas (`█` parede, `.` livre); podem ser editados |
 
 ## Estrutura do projeto
 
@@ -100,7 +100,7 @@ src/
   interfaces/            IDestrutivel, IMovel, ITemporizavel
   persistencia/          geração de mapas, salvar/carregar (PartidaSalva) e ranking
   gui/                   interface gráfica Swing (JanelaPrincipal, PainelMenu, PainelJogo, DesenhoTabuleiro)
-mapas/                   layouts dos níveis
+data/                    mapas, partida salva e ranking
 docs/                    diagrama de classes (.puml, .svg, .png, .pdf) e relatório
 ```
 

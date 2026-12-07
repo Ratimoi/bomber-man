@@ -9,5 +9,5 @@ out/
 .vscode/
 
 # Dados gerados ao jogar
-saves/
-ranking.txt
+data/saves/
+data/ranking.txt
