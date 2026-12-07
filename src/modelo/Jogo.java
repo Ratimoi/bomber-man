@@ -11,7 +11,6 @@ import excecoes.MovimentoInvalidoException;
 import modelo.blocos.BlocoDestrutivo;
 import modelo.bombas.Bomba;
 import modelo.bombas.BombaArmadilha;
-import modelo.bombas.Explosao;
 import modelo.inimigos.Inimigo;
 import modelo.itens.Item;
 import modelo.itens.PortaSaida;
@@ -33,6 +32,7 @@ public class Jogo {
     private Jogador jogador;
     private final Mensagens mensagens = new Mensagens();
     private final Colisoes colisoes = new Colisoes(this);
+    private final Explosoes explosoes;
     private boolean modoDebug;
     private Runnable ouvinte;
     private final Relogio relogio = new Relogio();
@@ -47,6 +47,7 @@ public class Jogo {
     public Jogo(Dificuldade dificuldade, String nomeJogador) {
         this.dificuldade = dificuldade;
         this.nomeJogador = nomeJogador;
+        this.explosoes = new Explosoes(this, colisoes, fogo);
     }
 
     public synchronized void alternarDebug() {
@@ -183,7 +184,7 @@ public class Jogo {
             }
 
             if (bomba.getTempoRestante() <= 0) {
-                explodirBomba(bomba, celula);
+                explosoes.explodirBomba(bomba, celula);
             } else {
                 restantes.add(bomba);
             }
@@ -191,20 +192,6 @@ public class Jogo {
 
         this.bombas = restantes.toArray(new Bomba[0]);
         this.bombaPlantadaNoTurno = null;
-    }
-
-    private void aplicarDanoExplosao(Explosao explosao) {
-        if (!jogador.isDestruido() && explosao.atinge(jogador.getPosicao())) {
-            colisoes.jogadorAtingido("Voce foi atingido pela explosao!");
-        }
-
-        for (Inimigo inimigo : inimigos) {
-            if (!inimigo.isDestruido() && explosao.atinge(inimigo.getPosicao())) {
-                inimigo.receberDano(this.tabuleiro);
-                jogador.adicionarPontos(inimigo.getPontos());
-                registrar("Inimigo derrotado! +" + inimigo.getPontos() + " pontos.");
-            }
-        }
     }
 
     private void avancarTurno() {
@@ -238,30 +225,6 @@ public class Jogo {
             case 'O' -> Direcao.OESTE;
             default -> null;
         };
-    }
-
-    private void detonarArmadilha(Celula celula, BombaArmadilha armadilha) {
-        celula.removerBloco();
-
-        Explosao explosao = armadilha.getBombaOriginal().explodir(this.tabuleiro);
-
-        registrar("Era uma armadilha! Ela detonou.");
-        adicionarFogo(explosao.getCelulasAtingidas());
-        aplicarDanoExplosao(explosao);
-    }
-
-    private void adicionarFogo(List<Posicao> celulas) {
-        fogo.adicionar(celulas, tempoReal);
-    }
-
-    private void explodirBomba(Bomba bomba, Celula celula) {
-        Explosao explosao = bomba.explodir(this.tabuleiro);
-
-        celula.removerBomba();
-        bomba.getDono().liberarBomba();
-        registrar("Uma bomba explodiu!");
-        adicionarFogo(explosao.getCelulasAtingidas());
-        aplicarDanoExplosao(explosao);
     }
 
     private void iniciarThreads() {
@@ -354,7 +317,7 @@ public class Jogo {
 
         if (celulaDestino != null && celulaDestino.getBloco() instanceof BombaArmadilha) {
             limparTurno();
-            detonarArmadilha(celulaDestino, (BombaArmadilha) celulaDestino.getBloco());
+            explosoes.detonarArmadilha(celulaDestino, (BombaArmadilha) celulaDestino.getBloco());
 
             if (tempoReal) {
                 verificarFimJogo();
@@ -498,7 +461,7 @@ public class Jogo {
 
         if (bomba.getTempoRestante() <= 0) {
             removerBomba(bomba);
-            explodirBomba(bomba, celula);
+            explosoes.explodirBomba(bomba, celula);
             verificarFimJogo();
             notificar();
             return false;
