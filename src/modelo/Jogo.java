@@ -16,7 +16,6 @@ import modelo.bombas.Explosao;
 import modelo.inimigos.Inimigo;
 import modelo.itens.Item;
 import modelo.itens.PortaSaida;
-import modelo.itens.PowerUp;
 import modelo.itens.PowerUpBomba;
 import modelo.itens.PowerUpRaio;
 import modelo.personagens.Jogador;
@@ -33,7 +32,7 @@ public class Jogo {
 
     private Bomba bombaPlantadaNoTurno;
     private Bomba[] bombas;
-    private int dicasRestantes;
+    private Dica dica = new Dica(0);
     private Dificuldade dificuldade;
     private EstadoJogo estado;
     private List<Posicao> fogo = new ArrayList<>();
@@ -69,7 +68,7 @@ public class Jogo {
     }
 
     public synchronized int getDicasRestantes() {
-        return dicasRestantes;
+        return dica.getRestantes();
     }
 
     public synchronized Dificuldade getDificuldade() {
@@ -138,7 +137,7 @@ public class Jogo {
         this.inimigos = inimigos.toArray(new Inimigo[0]);
         this.bombas = bombas.toArray(new Bomba[0]);
         this.turno = turno;
-        this.dicasRestantes = dicasRestantes;
+        this.dica = new Dica(dicasRestantes);
         this.modoDebug = modoDebug;
         this.semente = semente;
         this.estado = EstadoJogo.EM_ANDAMENTO;
@@ -147,26 +146,6 @@ public class Jogo {
         limparTurno();
         this.tempoAnteriorMs = tempoSegundos * 1000;
         this.inicioMs = System.currentTimeMillis();
-    }
-
-    public synchronized void imprimir() {
-        int tamanho = this.tabuleiro.getTamanho();
-        StringBuilder cabecalho = new StringBuilder("  ");
-
-        for (int coluna = 0; coluna < tamanho; coluna++) {
-            cabecalho.append(String.format("%2d ", coluna));
-        }
-
-        System.out.println(cabecalho);
-
-        for (int linha = 0; linha < tamanho; linha++) {
-            System.out.print((char) ('A' + linha) + " ");
-
-            for (int coluna = 0; coluna < tamanho; coluna++) {
-                System.out.print(" " + getSimboloNaPosicao(new Posicao(coluna, linha)) + " ");
-            }
-            System.out.println();
-        }
     }
 
     public synchronized char getSimboloNaPosicao(Posicao posicao) {
@@ -426,7 +405,7 @@ public class Jogo {
         montarFase();
 
         this.jogador = new Jogador(new Posicao(0, 0), nomeJogador);
-        this.dicasRestantes = 3;
+        this.dica = new Dica(3);
         this.estado = EstadoJogo.EM_ANDAMENTO;
         this.tempoAnteriorMs = 0;
         this.inicioMs = System.currentTimeMillis();
@@ -473,36 +452,8 @@ public class Jogo {
         }
     }
 
-    /** Dica: informa se ha power-up escondido a ate 2 casas da posicao indicada. */
     public synchronized String pedirDica(Posicao centro) throws LimiteDicaException {
-        if (dicasRestantes <= 0) {
-            throw new LimiteDicaException();
-        }
-
-        if (!tabuleiro.posicaoValida(centro)) {
-            return "Posicao fora do tabuleiro. A dica nao foi gasta.";
-        }
-
-        dicasRestantes--;
-
-        boolean achou = false;
-
-        for (int linha = centro.getLinha() - 2; linha <= centro.getLinha() + 2; linha++) {
-            for (int coluna = centro.getColuna() - 2; coluna <= centro.getColuna() + 2; coluna++) {
-                Celula celula = tabuleiro.getCelula(new Posicao(coluna, linha));
-
-                if (celula != null && celula.getBloco() instanceof BlocoDestrutivo
-                        && ((BlocoDestrutivo) celula.getBloco()).getItemOculto() instanceof PowerUp) {
-                    achou = true;
-                }
-            }
-        }
-
-        String local = (char) ('A' + centro.getLinha()) + "" + centro.getColuna();
-
-        return achou
-                ? "Ha um power-up escondido perto de " + local + "."
-                : "Nao ha power-up escondido perto de " + local + ".";
+        return dica.pedir(tabuleiro, centro);
     }
 
     public synchronized void plantarBomba() {

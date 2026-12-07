@@ -14,6 +14,7 @@ class Main {
 class Tela {
     + {static} cabecalho(titulo: String): void
     + {static} comandos(): void
+    + {static} imprimirTabuleiro(jogo: Jogo): void
     + {static} escolher(scanner: Scanner, titulo: String, texto: String, opcoes: String[]): int
     + {static} legenda(): void
     + {static} limpar(): void
@@ -291,6 +292,13 @@ package modelo {
         }
     }
 
+    class Dica {
+        - restantes: int
+
+        + getRestantes(): int
+        + pedir(tabuleiro: Tabuleiro, centro: Posicao): String
+    }
+
     class Celula {
         - bloco: Bloco
         - bomba: Bomba
@@ -352,7 +360,7 @@ package modelo {
     class Jogo {
         - bombaPlantadaNoTurno: Bomba
         - bombas: Bomba[]
-        - dicasRestantes: int
+        - dica: Dica
         - dificuldade: Dificuldade
         - estado: EstadoJogo
         - fogo: List<Posicao>
@@ -394,7 +402,6 @@ package modelo {
         + getTabuleiro(): Tabuleiro
         + getTempoSegundos(): long
         + getTurno(): int
-        + imprimir(): void
         + iniciar(): void
         + isModoDebug(): boolean
         + isPausado(): boolean
@@ -561,6 +568,10 @@ Jogador "1" <-- Bomba : dono
 Jogo "1" *-- "0..*" Bomba
 Jogo "1" *-- "0..*" Inimigo
 Jogo "1" *-- "1" Jogador
+Jogo "1" *-- "1" Dica
+Dica ..> Tabuleiro : consulta
+Dica ..> LimiteDicaException : lança
+Tela ..> Jogo : desenha
 Jogo "1" <-- PainelJogo
 Jogo ..> Runnable : notifica
 Jogo "1" *-- "0..*" ThreadJogo
@@ -585,7 +596,7 @@ JPanel <|-- PainelMenu
 
 LimiteBombaException <.. Jogador : lança
 
-LimiteDicaException <.. Jogo : lança
+LimiteDicaException <.. Jogo : repassa
 
 MovimentoInvalidoException <.. Personagem : lança
 

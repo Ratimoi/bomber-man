@@ -5,7 +5,7 @@ disciplina de Programação Orientada a Objetos (UFPel, 2026/2). O jogo roda em
 tempo real: cada inimigo e cada bomba têm a sua própria thread. Também existe
 um modo console, por turnos, usado na etapa parcial (`--console`).
 
-Autores: Ramiro Quevedo Paz e Cawan Soares.
+Autor: Ramiro Quevedo Paz.
 
 ## Requisitos
 

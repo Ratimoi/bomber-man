@@ -1,6 +1,9 @@
 import java.io.IOException;
 import java.util.Scanner;
 
+import modelo.Jogo;
+import modelo.Posicao;
+
 public class Tela {
     private static final String LINHA = "=".repeat(44);
 
@@ -38,6 +41,27 @@ public class Tela {
         System.out.println();
         System.out.print(texto + " ");
         scanner.nextLine();
+    }
+
+    public static void imprimirTabuleiro(Jogo jogo) {
+        int tamanho = jogo.getTabuleiro().getTamanho();
+        StringBuilder cabecalho = new StringBuilder("  ");
+
+        for (int coluna = 0; coluna < tamanho; coluna++) {
+            cabecalho.append(String.format("%2d ", coluna));
+        }
+
+        System.out.println(cabecalho);
+
+        for (int linha = 0; linha < tamanho; linha++) {
+            System.out.print((char) ('A' + linha) + " ");
+
+            for (int coluna = 0; coluna < tamanho; coluna++) {
+                System.out.print(" " + jogo.getSimboloNaPosicao(new Posicao(coluna, linha)) + " ");
+            }
+
+            System.out.println();
+        }
     }
 
     public static void legenda() {

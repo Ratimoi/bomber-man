@@ -286,7 +286,7 @@ public class Main {
 
         Tela.limpar();
         Tela.cabecalho("BOMBERMAN | " + jogador.getNome() + " | " + jogo.getDificuldade() + (jogo.isModoDebug() ? " | DEBUG" : ""));
-        jogo.imprimir();
+        Tela.imprimirTabuleiro(jogo);
         Tela.separador();
         System.out.println("Vidas: " + jogador.getVidas()
                 + " | Bombas: " + jogador.getBombasAtivas() + "/" + jogador.getMaxBombas()
