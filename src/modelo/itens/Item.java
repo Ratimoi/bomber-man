@@ -14,6 +14,9 @@ abstract public class Item extends ElementoMapa {
 
     abstract public void coletar(Jogador j, Jogo jogo);
 
+    /** Mensagem mostrada quando o jogador coleta o item. */
+    abstract public String getMensagemColeta();
+
     public void revelar() {
         visivel = true;
     }

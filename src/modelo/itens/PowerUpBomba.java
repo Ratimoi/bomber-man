@@ -14,6 +14,11 @@ public class PowerUpBomba extends PowerUp {
     }
 
     @Override
+    public String getMensagemColeta() {
+        return "Power-up! Agora voce pode plantar mais uma bomba.";
+    }
+
+    @Override
     public char getSimbolo() {
         return 'U';
     }

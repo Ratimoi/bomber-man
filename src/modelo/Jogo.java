@@ -16,42 +16,34 @@ import modelo.bombas.Explosao;
 import modelo.inimigos.Inimigo;
 import modelo.itens.Item;
 import modelo.itens.PortaSaida;
-import modelo.itens.PowerUpBomba;
-import modelo.itens.PowerUpRaio;
 import modelo.personagens.Jogador;
 import modelo.threads.ThreadBomba;
 import modelo.threads.ThreadInimigo;
-import modelo.threads.ThreadJogo;
+import modelo.threads.GerenciadorThreads;
 import persistencia.GeradorMapa;
 
 public class Jogo {
     private static final int TAMANHO_PADRAO = 11;
     private static final int TEMPO_BOMBA = 5;
-    private static final long DURACAO_FOGO_MS = 700;
-    private static final int MAX_MENSAGENS = 20;
 
     private Bomba bombaPlantadaNoTurno;
     private Bomba[] bombas;
     private Dica dica = new Dica(0);
     private Dificuldade dificuldade;
     private EstadoJogo estado;
-    private List<Posicao> fogo = new ArrayList<>();
-    private long fogoAteMs = Long.MAX_VALUE;
-    private long inicioMs;
+    private final Fogo fogo = new Fogo();
     private Inimigo[] inimigos;
     private Jogador jogador;
-    private List<String> mensagens = new ArrayList<>();
+    private final Mensagens mensagens = new Mensagens();
     private boolean modoDebug;
     private Runnable ouvinte;
-    private boolean pausado;
-    private long pausadoDesdeMs;
+    private final Relogio relogio = new Relogio();
     private String nomeJogador;
     private boolean reinicioPendente;
     private long semente;
     private Tabuleiro tabuleiro;
-    private long tempoAnteriorMs;
     private boolean tempoReal;
-    private final List<ThreadJogo> threads = new ArrayList<>();
+    private final GerenciadorThreads threads = new GerenciadorThreads();
     private int turno;
 
     public Jogo(Dificuldade dificuldade, String nomeJogador) {
@@ -100,9 +92,7 @@ public class Jogo {
     }
 
     public synchronized List<String> getMensagens() {
-        int de = Math.max(0, mensagens.size() - 5);
-
-        return new ArrayList<>(mensagens.subList(de, mensagens.size()));
+        return mensagens.getUltimas();
     }
 
     public synchronized long getSemente() {
@@ -114,9 +104,7 @@ public class Jogo {
     }
 
     public synchronized long getTempoSegundos() {
-        long agora = pausado ? pausadoDesdeMs : System.currentTimeMillis();
-
-        return (tempoAnteriorMs + agora - inicioMs) / 1000;
+        return relogio.getSegundos();
     }
 
     public synchronized int getTurno() {
@@ -144,8 +132,7 @@ public class Jogo {
         this.reinicioPendente = false;
         this.bombaPlantadaNoTurno = null;
         limparTurno();
-        this.tempoAnteriorMs = tempoSegundos * 1000;
-        this.inicioMs = System.currentTimeMillis();
+        relogio.reiniciar(tempoSegundos);
     }
 
     public synchronized char getSimboloNaPosicao(Posicao posicao) {
@@ -237,15 +224,7 @@ public class Jogo {
         if (item != null) {
             item.coletar(this.jogador, this);
 
-            if (item instanceof PowerUpBomba) {
-                registrar("Power-up! Agora voce pode plantar mais uma bomba.");
-            } else if (item instanceof PowerUpRaio) {
-                registrar("Power-up! O raio da explosao aumentou.");
-            } else if (item instanceof PortaSaida) {
-                registrar(((PortaSaida) item).isAberta()
-                        ? "Voce escapou pela porta de saida!"
-                        : "A porta esta trancada: derrote todos os inimigos primeiro.");
-            }
+            registrar(item.getMensagemColeta());
 
             if (!(item instanceof PortaSaida) || ((PortaSaida) item).isAberta()) {
                 celula.setItem(null);
@@ -303,8 +282,7 @@ public class Jogo {
     }
 
     private void adicionarFogo(List<Posicao> celulas) {
-        fogo.addAll(celulas);
-        fogoAteMs = tempoReal ? System.currentTimeMillis() + DURACAO_FOGO_MS : Long.MAX_VALUE;
+        fogo.adicionar(celulas, tempoReal);
     }
 
     private void explodirBomba(Bomba bomba, Celula celula) {
@@ -317,26 +295,21 @@ public class Jogo {
         aplicarDanoExplosao(explosao);
     }
 
-    private void iniciarThread(ThreadJogo thread) {
-        threads.add(thread);
-        thread.start();
-    }
-
     private void iniciarThreads() {
         if (!tempoReal) {
             return;
         }
 
-        pararThreads();
+        threads.pararTodas();
 
         for (Inimigo inimigo : inimigos) {
             if (!inimigo.isDestruido()) {
-                iniciarThread(new ThreadInimigo(this, inimigo));
+                threads.iniciar(new ThreadInimigo(this, inimigo));
             }
         }
 
         for (Bomba bomba : bombas) {
-            iniciarThread(new ThreadBomba(this, bomba));
+            threads.iniciar(new ThreadBomba(this, bomba));
         }
     }
 
@@ -346,20 +319,8 @@ public class Jogo {
         }
     }
 
-    private void pararThreads() {
-        for (ThreadJogo thread : threads) {
-            thread.parar();
-        }
-
-        threads.clear();
-    }
-
     private void registrar(String mensagem) {
-        mensagens.add(mensagem);
-
-        if (mensagens.size() > MAX_MENSAGENS) {
-            mensagens.remove(0);
-        }
+        mensagens.registrar(mensagem);
     }
 
     private void removerBomba(Bomba bomba) {
@@ -371,8 +332,8 @@ public class Jogo {
 
     private void limparTurno() {
         if (!tempoReal) {
-            fogo.clear();
-            mensagens.clear();
+            fogo.limpar();
+            mensagens.limpar();
         }
     }
 
@@ -382,7 +343,7 @@ public class Jogo {
     }
 
     private void montarFase() {
-        pararThreads();
+        threads.pararTodas();
         GeradorMapa gerador = new GeradorMapa(this.semente);
 
         try {
@@ -407,9 +368,7 @@ public class Jogo {
         this.jogador = new Jogador(new Posicao(0, 0), nomeJogador);
         this.dica = new Dica(3);
         this.estado = EstadoJogo.EM_ANDAMENTO;
-        this.tempoAnteriorMs = 0;
-        this.inicioMs = System.currentTimeMillis();
-        this.pausado = false;
+        relogio.reiniciar(0);
         iniciarThreads();
     }
 
@@ -481,7 +440,7 @@ public class Jogo {
         registrar("Bomba plantada! Ela explode em " + TEMPO_BOMBA + (tempoReal ? " segundos." : " turnos."));
 
         if (tempoReal) {
-            iniciarThread(new ThreadBomba(this, bomba));
+            threads.iniciar(new ThreadBomba(this, bomba));
         }
     }
 
@@ -509,7 +468,7 @@ public class Jogo {
     }
 
     public synchronized void encerrar() {
-        pararThreads();
+        threads.pararTodas();
     }
 
     public synchronized boolean isTempoReal() {
@@ -517,21 +476,15 @@ public class Jogo {
     }
 
     public synchronized boolean isPausado() {
-        return pausado;
+        return relogio.isPausado();
     }
 
     public synchronized void pausar() {
-        if (!pausado) {
-            pausado = true;
-            pausadoDesdeMs = System.currentTimeMillis();
-        }
+        relogio.pausar();
     }
 
     public synchronized void continuar() {
-        if (pausado) {
-            inicioMs += System.currentTimeMillis() - pausadoDesdeMs;
-            pausado = false;
-        }
+        relogio.continuar();
     }
 
     public synchronized void setOuvinte(Runnable ouvinte) {
@@ -539,11 +492,7 @@ public class Jogo {
     }
 
     public synchronized List<Posicao> getFogo() {
-        if (tempoReal && System.currentTimeMillis() > fogoAteMs) {
-            fogo.clear();
-        }
-
-        return new ArrayList<>(fogo);
+        return fogo.getCelulas(tempoReal);
     }
 
     /** Chamado pela thread de um inimigo; devolve false quando ela deve terminar. */
@@ -552,7 +501,7 @@ public class Jogo {
             return false;
         }
 
-        if (pausado || reinicioPendente) {
+        if (relogio.isPausado() || reinicioPendente) {
             return true;
         }
 
@@ -570,7 +519,7 @@ public class Jogo {
             return false;
         }
 
-        if (pausado || reinicioPendente) {
+        if (relogio.isPausado() || reinicioPendente) {
             return true;
         }
 

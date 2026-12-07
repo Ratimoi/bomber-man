@@ -92,9 +92,9 @@ tabuleiro usa as mesmas letras sobre círculos e blocos coloridos.
 ```
 src/
   Main.java, Tela.java   ponto de entrada e interface de console
-  modelo/                regras do jogo (Jogo, Tabuleiro, Celula, ...)
+  modelo/                regras do jogo (Jogo, Tabuleiro, Celula, Relogio, Fogo, ...)
     blocos/ bombas/ inimigos/ itens/ personagens/
-    threads/             ThreadJogo, ThreadInimigo e ThreadBomba
+    threads/             ThreadJogo, ThreadInimigo, ThreadBomba e GerenciadorThreads
   excecoes/              exceções personalizadas (JogoException e filhas)
   interfaces/            IDestrutivel, IMovel, ITemporizavel
   persistencia/          geração de mapas, salvar/carregar e ranking

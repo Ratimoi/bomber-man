@@ -203,6 +203,7 @@ package modelo {
             # visivel: boolean
 
             + {abstract} coletar(j: Jogador, jogo: Jogo): void
+            + {abstract} getMensagemColeta(): String
             + revelar(): void
         }
 
@@ -211,6 +212,7 @@ package modelo {
 
             + abrir(): void
             + coletar(j: Jogador, jogo: Jogo): void
+            + getMensagemColeta(): String
             + getSimbolo(): char
             + isAberta(): boolean
         }
@@ -222,11 +224,13 @@ package modelo {
 
         class PowerUpBomba {
             + aplicar(j: Jogador): void
+            + getMensagemColeta(): String
             + getSimbolo(): char
         }
 
         class PowerUpRaio {
             + aplicar(j: Jogador): void
+            + getMensagemColeta(): String
             + getSimbolo(): char
         }
     }
@@ -267,6 +271,13 @@ package modelo {
     }
 
     package threads {
+        class GerenciadorThreads {
+            - threads: List<ThreadJogo>
+
+            + iniciar(thread: ThreadJogo): void
+            + pararTodas(): void
+        }
+
         abstract class ThreadJogo {
             # jogo: Jogo
             - ativa: boolean
@@ -290,6 +301,36 @@ package modelo {
             # ciclo(): boolean
             # intervaloMs(): long
         }
+    }
+
+    class Relogio {
+        - inicioMs: long
+        - pausado: boolean
+        - pausadoDesdeMs: long
+        - tempoAnteriorMs: long
+
+        + continuar(): void
+        + getSegundos(): long
+        + isPausado(): boolean
+        + pausar(): void
+        + reiniciar(segundosAnteriores: long): void
+    }
+
+    class Fogo {
+        - ateMs: long
+        - celulas: List<Posicao>
+
+        + adicionar(novas: List<Posicao>, tempoReal: boolean): void
+        + getCelulas(tempoReal: boolean): List<Posicao>
+        + limpar(): void
+    }
+
+    class Mensagens {
+        - lista: List<String>
+
+        + getUltimas(): List<String>
+        + limpar(): void
+        + registrar(mensagem: String): void
     }
 
     class Dica {
@@ -363,23 +404,19 @@ package modelo {
         - dica: Dica
         - dificuldade: Dificuldade
         - estado: EstadoJogo
-        - fogo: List<Posicao>
-        - fogoAteMs: long
-        - inicioMs: long
+        - fogo: Fogo
         - inimigos: Inimigo[]
         - jogador: Jogador
-        - mensagens: List<String>
+        - mensagens: Mensagens
         - modoDebug: boolean
         - nomeJogador: String
         - ouvinte: Runnable
-        - pausado: boolean
-        - pausadoDesdeMs: long
+        - relogio: Relogio
         - reinicioPendente: boolean
         - semente: long
         - tabuleiro: Tabuleiro
-        - tempoAnteriorMs: long
         - tempoReal: boolean
-        - threads: List<ThreadJogo>
+        - threads: GerenciadorThreads
         - turno: int
 
         + agirInimigo(inimigo: Inimigo): boolean
@@ -574,7 +611,11 @@ Dica ..> LimiteDicaException : lança
 Tela ..> Jogo : desenha
 Jogo "1" <-- PainelJogo
 Jogo ..> Runnable : notifica
-Jogo "1" *-- "0..*" ThreadJogo
+Jogo "1" *-- "1" GerenciadorThreads
+GerenciadorThreads "1" o-- "0..*" ThreadJogo
+Jogo "1" *-- "1" Relogio
+Jogo "1" *-- "1" Fogo
+Jogo "1" *-- "1" Mensagens
 Jogo <.. PainelMenu : cria
 Jogo "1" *-- "1" Tabuleiro
 

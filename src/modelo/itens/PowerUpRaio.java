@@ -14,6 +14,11 @@ public class PowerUpRaio extends PowerUp {
     }
 
     @Override
+    public String getMensagemColeta() {
+        return "Power-up! O raio da explosao aumentou.";
+    }
+
+    @Override
     public char getSimbolo() {
         return 'O';
     }

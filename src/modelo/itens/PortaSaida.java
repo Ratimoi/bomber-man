@@ -29,6 +29,13 @@ public class PortaSaida extends Item {
     }
 
     @Override
+    public String getMensagemColeta() {
+        return aberta
+                ? "Voce escapou pela porta de saida!"
+                : "A porta esta trancada: derrote todos os inimigos primeiro.";
+    }
+
+    @Override
     public char getSimbolo() {
         return 'D';
     }
