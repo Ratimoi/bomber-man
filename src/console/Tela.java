@@ -1,6 +1,9 @@
+package console;
+
 import java.io.IOException;
 import java.util.Scanner;
 
+import excecoes.ArquivoException;
 import modelo.Jogo;
 import modelo.Posicao;
 
@@ -110,5 +113,13 @@ public class Tela {
 
             aviso = "Opcao invalida. Digite um numero de 1 a " + opcoes.length + ".";
         }
+    }
+
+    public static void mostrarErro(Scanner scanner, ArquivoException e) {
+        Tela.limpar();
+        Tela.cabecalho("ERRO");
+        System.out.println();
+        System.out.println(e.getMessage().trim());
+        Tela.pausar(scanner, "Pressione ENTER para voltar...");
     }
 }
