@@ -11,15 +11,26 @@ class Main {
     + {static} main(args: String[]): void
 }
 
-class Tela {
-    + {static} cabecalho(titulo: String): void
-    + {static} comandos(): void
-    + {static} imprimirTabuleiro(jogo: Jogo): void
-    + {static} escolher(scanner: Scanner, titulo: String, texto: String, opcoes: String[]): int
-    + {static} legenda(): void
-    + {static} limpar(): void
-    + {static} pausar(scanner: Scanner, texto: String): void
-    + {static} separador(): void
+package console {
+    class MenuConsole {
+        + {static} executar(): void
+    }
+
+    class ModoConsole {
+        + {static} jogar(scanner: Scanner, arquivos: GerenciadorArquivo, jogo: Jogo): void
+    }
+
+    class Tela {
+        + {static} cabecalho(titulo: String): void
+        + {static} comandos(): void
+        + {static} imprimirTabuleiro(jogo: Jogo): void
+        + {static} escolher(scanner: Scanner, titulo: String, texto: String, opcoes: String[]): int
+        + {static} legenda(): void
+        + {static} limpar(): void
+        + {static} mostrarErro(scanner: Scanner, e: ArquivoException): void
+        + {static} pausar(scanner: Scanner, texto: String): void
+        + {static} separador(): void
+    }
 }
 
 package excecoes {
@@ -48,6 +59,20 @@ package gui {
         + mostrarJogo(jogo: Jogo): void
         + mostrarMenu(): void
         + sairDoJogo(): void
+    }
+
+    class DesenhoTabuleiro {
+        - jogo: Jogo
+
+        # paintComponent(g: Graphics): void
+    }
+
+    class DialogosJogo {
+        - janela: JanelaPrincipal
+        - jogo: Jogo
+
+        ~ pedirDica(): void
+        ~ vidaPerdida(): void
     }
 
     class PainelJogo {
@@ -303,6 +328,26 @@ package modelo {
         }
     }
 
+    class Fase {
+        - inimigos: Inimigo[]
+        - tabuleiro: Tabuleiro
+
+        + {static} montar(semente: long, dificuldade: Dificuldade): Fase
+        + getInimigos(): Inimigo[]
+        + getTabuleiro(): Tabuleiro
+    }
+
+    class Colisoes {
+        ~ agirSemSobrepor(inimigo: Inimigo): void
+        ~ jogadorAtingido(motivo: String): void
+        ~ verificar(): void
+    }
+
+    class Explosoes {
+        ~ detonarArmadilha(celula: Celula, armadilha: BombaArmadilha): void
+        ~ explodirBomba(bomba: Bomba, celula: Celula): void
+    }
+
     class Relogio {
         - inicioMs: long
         - pausado: boolean
@@ -401,9 +446,11 @@ package modelo {
     class Jogo {
         - bombaPlantadaNoTurno: Bomba
         - bombas: Bomba[]
+        - colisoes: Colisoes
         - dica: Dica
         - dificuldade: Dificuldade
         - estado: EstadoJogo
+        - explosoes: Explosoes
         - fogo: Fogo
         - inimigos: Inimigo[]
         - jogador: Jogador
@@ -468,6 +515,7 @@ package modelo {
         + {static} deCoordenada(texto: String): Posicao
         + getColuna(): int
         + getLinha(): int
+        + mesmaCasa(outra: Posicao): boolean
     }
 
     class Tabuleiro {
@@ -493,7 +541,26 @@ package persistencia {
         + gerar(tamanho: int, dif: Dificuldade): Tabuleiro
     }
 
+    class ArquivoTexto {
+        ~ {static} criarPasta(arquivo: File): void
+        ~ {static} escrever(escritor: BufferedWriter, linha: String): void
+        ~ {static} lerLinhas(caminho: String): ArrayList<String>
+    }
+
+    class PartidaSalva {
+        + carregar(caminho: String): Jogo
+        + salvar(jogo: Jogo, caminho: String): void
+    }
+
+    class RankingArquivo {
+        + carregar(): Ranking
+        + salvar(r: Ranking): void
+    }
+
     class GerenciadorArquivo {
+        - partida: PartidaSalva
+        - ranking: RankingArquivo
+
         + {static} CAMINHO_RANKING: String
         + {static} CAMINHO_SAVE: String
 
@@ -524,7 +591,8 @@ package persistencia {
 }
 
 ArquivoException <.. GeradorMapa : lança
-ArquivoException <.. GerenciadorArquivo : lança
+ArquivoException <.. PartidaSalva : lança
+ArquivoException <.. RankingArquivo : lança
 
 Bloco <|-- BlocoDestrutivo
 Bloco <|-- BlocoIndestrutivo
@@ -563,16 +631,23 @@ Explosao ..> BlocoIndestrutivo : para
 Explosao ..> BombaArmadilha : detona em cadeia
 Explosao ..> Item : revela
 
-GeradorMapa <.. Jogo : usa
 GeradorMapa ..> Tabuleiro : gera
 GeradorMapa ..> BlocoIndestrutivo : cria
 GeradorMapa ..> BlocoDestrutivo : cria
 GeradorMapa ..> Item : esconde
 GeradorMapa ..> Inimigo : cria
 
-GerenciadorArquivo ..> Jogo : salva e carrega
-GerenciadorArquivo <.. Main : usa
-Tela <.. Main : usa
+GerenciadorArquivo *-- "1" PartidaSalva
+GerenciadorArquivo *-- "1" RankingArquivo
+PartidaSalva ..> Jogo : salva e carrega
+PartidaSalva ..> ArquivoTexto : usa
+RankingArquivo ..> ArquivoTexto : usa
+MenuConsole <.. Main : chama
+MenuConsole ..> ModoConsole : usa
+MenuConsole ..> GerenciadorArquivo : usa
+ModoConsole ..> GerenciadorArquivo : usa
+ModoConsole ..> Tela : usa
+MenuConsole ..> Tela : usa
 
 IDestrutivel <|.. Personagem
 
@@ -593,7 +668,6 @@ PainelJogo "1" --> "1" JanelaPrincipal
 PainelMenu "1" --> "1" JanelaPrincipal
 PainelMenu ..> GerenciadorArquivo : usa
 PainelJogo ..> Timer : usa
-PainelJogo ..> LimiteDicaException : trata
 PainelJogo ..> MovimentoInvalidoException : trata
 JanelaPrincipal *-- "1" PainelJogo
 JanelaPrincipal *-- "1" PainelMenu
@@ -609,12 +683,24 @@ Jogo "1" *-- "1" Dica
 Dica ..> Tabuleiro : consulta
 Dica ..> LimiteDicaException : lança
 Tela ..> Jogo : desenha
+PainelJogo *-- "1" DesenhoTabuleiro
+PainelJogo *-- "1" DialogosJogo
+DesenhoTabuleiro ..> Jogo : desenha
+DialogosJogo ..> Jogo : usa
+DialogosJogo ..> LimiteDicaException : trata
+JPanel <|-- DesenhoTabuleiro
 Jogo "1" <-- PainelJogo
 Jogo ..> Runnable : notifica
 Jogo "1" *-- "1" GerenciadorThreads
 GerenciadorThreads "1" o-- "0..*" ThreadJogo
 Jogo "1" *-- "1" Relogio
 Jogo "1" *-- "1" Fogo
+Jogo "1" *-- "1" Colisoes
+Jogo "1" *-- "1" Explosoes
+Explosoes ..> Colisoes : usa
+Explosoes ..> Fogo : adiciona
+Fase ..> GeradorMapa : usa
+Jogo ..> Fase : monta
 Jogo "1" *-- "1" Mensagens
 Jogo <.. PainelMenu : cria
 Jogo "1" *-- "1" Tabuleiro
@@ -648,8 +734,9 @@ Personagem ..> BombaArmadilha : detona ao encostar
 PowerUp <|-- PowerUpBomba
 PowerUp <|-- PowerUpRaio
 
-Ranking <.. GerenciadorArquivo : usa
-Ranking <.. Main : usa
+Ranking <.. RankingArquivo : usa
+Ranking <.. ModoConsole : usa
+Ranking <.. MenuConsole : usa
 Ranking *-- "0..*" RegistroRanking
 
 Tabuleiro *-- "*" Celula

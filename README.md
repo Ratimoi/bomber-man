@@ -91,14 +91,15 @@ tabuleiro usa as mesmas letras sobre círculos e blocos coloridos.
 
 ```
 src/
-  Main.java, Tela.java   ponto de entrada e interface de console
-  modelo/                regras do jogo (Jogo, Tabuleiro, Celula, Relogio, Fogo, ...)
+  Main.java              ponto de entrada (GUI, ou console com --console)
+  console/               modo texto (MenuConsole, ModoConsole, Tela)
+  modelo/                regras do jogo (Jogo, Fase, Colisoes, Explosoes, Tabuleiro, ...)
     blocos/ bombas/ inimigos/ itens/ personagens/
     threads/             ThreadJogo, ThreadInimigo, ThreadBomba e GerenciadorThreads
   excecoes/              exceções personalizadas (JogoException e filhas)
   interfaces/            IDestrutivel, IMovel, ITemporizavel
-  persistencia/          geração de mapas, salvar/carregar e ranking
-  gui/                   interface gráfica Swing (JanelaPrincipal, PainelMenu, PainelJogo)
+  persistencia/          geração de mapas, salvar/carregar (PartidaSalva) e ranking
+  gui/                   interface gráfica Swing (JanelaPrincipal, PainelMenu, PainelJogo, DesenhoTabuleiro)
 mapas/                   layouts dos níveis
 docs/                    diagrama de classes (.puml, .svg, .png, .pdf) e relatório
 ```
