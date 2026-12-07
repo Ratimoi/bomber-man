@@ -34,7 +34,6 @@ public class Jogo {
     private final Colisoes colisoes = new Colisoes(this);
     private final Explosoes explosoes;
     private boolean modoDebug;
-    private Runnable ouvinte;
     private final Relogio relogio = new Relogio();
     private String nomeJogador;
     private boolean reinicioPendente;
@@ -245,12 +244,6 @@ public class Jogo {
         }
     }
 
-    private void notificar() {
-        if (ouvinte != null) {
-            ouvinte.run();
-        }
-    }
-
     void registrar(String mensagem) {
         mensagens.registrar(mensagem);
     }
@@ -412,10 +405,6 @@ public class Jogo {
         relogio.continuar();
     }
 
-    public synchronized void setOuvinte(Runnable ouvinte) {
-        this.ouvinte = ouvinte;
-    }
-
     public synchronized List<Posicao> getFogo() {
         return fogo.getCelulas(tempoReal);
     }
@@ -433,7 +422,6 @@ public class Jogo {
         colisoes.agirSemSobrepor(inimigo);
         verificarColisoes();
         verificarFimJogo();
-        notificar();
 
         return estado == EstadoJogo.EM_ANDAMENTO && !inimigo.isDestruido();
     }
@@ -453,8 +441,7 @@ public class Jogo {
         if (celula == null || celula.getBomba() != bomba) {
             removerBomba(bomba);
             bomba.getDono().liberarBomba();
-            notificar();
-            return false;
+                return false;
         }
 
         bomba.tick();
@@ -463,11 +450,9 @@ public class Jogo {
             removerBomba(bomba);
             explosoes.explodirBomba(bomba, celula);
             verificarFimJogo();
-            notificar();
-            return false;
+                return false;
         }
 
-        notificar();
         return true;
     }
 

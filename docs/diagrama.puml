@@ -118,7 +118,6 @@ package java.lang {
 
     exception Exception
 
-    interface Runnable
 
     class Thread
 }
@@ -280,7 +279,6 @@ package modelo {
             + adicionarPontos(pontos: int): void
             + aumentarBomba(): void
             + aumentarRaio(): void
-            + aumentarVida(): void
             + getBombasAtivas(): int
             + getMaxBombas(): int
             + getNome(): String
@@ -457,7 +455,6 @@ package modelo {
         - mensagens: Mensagens
         - modoDebug: boolean
         - nomeJogador: String
-        - ouvinte: Runnable
         - relogio: Relogio
         - reinicioPendente: boolean
         - semente: long
@@ -499,7 +496,6 @@ package modelo {
         + processarTurno(cmd: char): void
         + reiniciarFase(): void
         + reiniciarJogo(): void
-        + setOuvinte(ouvinte: Runnable): void
         + restaurar(tab: Tabuleiro, j: Jogador, inimigos: List<Inimigo>, bombas: List<Bomba>, turno: int, dicas: int, debug: boolean, semente: long, tempo: long): void
         + tickBomba(bomba: Bomba): boolean
         + todosInimigosDerrotados(): boolean
@@ -524,7 +520,6 @@ package modelo {
 
         + getCelula(p: Posicao): Celula
         + getTamanho(): int
-        + imprimir(): void
         + isLivre(p: Posicao): boolean
         + posicaoValida(p: Posicao): boolean
     }
@@ -690,7 +685,6 @@ DialogosJogo ..> Jogo : usa
 DialogosJogo ..> LimiteDicaException : trata
 JPanel <|-- DesenhoTabuleiro
 Jogo "1" <-- PainelJogo
-Jogo ..> Runnable : notifica
 Jogo "1" *-- "1" GerenciadorThreads
 GerenciadorThreads "1" o-- "0..*" ThreadJogo
 Jogo "1" *-- "1" Relogio

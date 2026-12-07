@@ -30,10 +30,6 @@ public class Jogador extends Personagem {
         pontuacao += pontos;
     }
 
-    public void aumentarVida() {
-        vidas++;
-    }
-
     public void aumentarRaio() {
         raioExplosao++;
     }

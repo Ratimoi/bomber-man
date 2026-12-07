@@ -27,15 +27,6 @@ public class Tabuleiro {
         return tamanho;
     }
 
-    public void imprimir() {
-        for (int i = 0; i < tamanho; i++) {
-            for (int j = 0; j < tamanho; j++) {
-                System.out.print(celulas[i][j].getSimbolo());
-            }
-            System.out.println();
-        }
-    }
-
     public boolean isLivre(Posicao p) {
         if (getCelula(p) != null) {
             return getCelula(p).isTransponivel();
