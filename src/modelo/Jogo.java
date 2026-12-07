@@ -309,6 +309,20 @@ public class Jogo {
         }
     }
 
+    /** O inimigo age, mas volta atras se terminar na mesma casa de outro inimigo vivo. */
+    private void agirSemSobrepor(Inimigo inimigo) {
+        Posicao anterior = inimigo.getPosicao();
+
+        inimigo.agir(this.tabuleiro, this.jogador);
+
+        for (Inimigo outro : inimigos) {
+            if (outro != inimigo && !outro.isDestruido() && mesmaPosicao(outro.getPosicao(), inimigo.getPosicao())) {
+                inimigo.setPosicao(anterior);
+                return;
+            }
+        }
+    }
+
     private void adicionarFogo(List<Posicao> celulas) {
         fogo.addAll(celulas);
         fogoAteMs = tempoReal ? System.currentTimeMillis() + DURACAO_FOGO_MS : Long.MAX_VALUE;
@@ -428,7 +442,7 @@ public class Jogo {
     public synchronized void moverInimigos() {
         for (Inimigo inimigo : inimigos) {
             if (!inimigo.isDestruido()) {
-                inimigo.agir(this.tabuleiro, this.jogador);
+                agirSemSobrepor(inimigo);
             }
         }
     }
@@ -591,7 +605,7 @@ public class Jogo {
             return true;
         }
 
-        inimigo.agir(this.tabuleiro, this.jogador);
+        agirSemSobrepor(inimigo);
         verificarColisoes();
         verificarFimJogo();
         notificar();
