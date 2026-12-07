@@ -2,22 +2,19 @@ package modelo.bombas;
 
 import interfaces.ITemporizavel;
 import modelo.ElementoMapa;
-import modelo.Jogo;
 import modelo.Posicao;
 import modelo.Tabuleiro;
 import modelo.personagens.Jogador;
 
 public class Bomba extends ElementoMapa implements ITemporizavel {
-    private Jogador dono;
-    private Jogo jogo;
-    private int raio;
+    private final Jogador dono;
+    private final int raio;
     private int tempoRestante;
-    private int tempoTotal;
+    private final int tempoTotal;
 
-    public Bomba(Posicao posicao, Jogador dono, Jogo jogo, int raio, int tempoRestante, int tempoTotal) {
+    public Bomba(Posicao posicao, Jogador dono, int raio, int tempoRestante, int tempoTotal) {
         super(posicao);
         this.dono = dono;
-        this.jogo = jogo;
         this.raio = raio;
         this.tempoRestante = tempoRestante;
         this.tempoTotal = tempoTotal;
@@ -25,7 +22,9 @@ public class Bomba extends ElementoMapa implements ITemporizavel {
 
     public Explosao explodir(Tabuleiro tab) {
         Explosao explosao = new Explosao(this.posicao, raio);
+
         explosao.propagar(tab);
+
         return explosao;
     }
 
@@ -37,7 +36,8 @@ public class Bomba extends ElementoMapa implements ITemporizavel {
         return raio;
     }
 
-    public char getSimbolo(){
+    @Override
+    public char getSimbolo() {
         return 'B';
     }
 

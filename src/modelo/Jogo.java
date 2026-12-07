@@ -138,10 +138,8 @@ public class Jogo {
     }
 
     public synchronized char getSimboloNaPosicao(Posicao posicao) {
-        for (Posicao emChamas : getFogo()) {
-            if (emChamas.mesmaCasa(posicao)) {
-                return '+';
-            }
+        if (fogo.contem(posicao, tempoReal)) {
+            return '+';
         }
 
         if (!jogador.isDestruido() && jogador.getPosicao().mesmaCasa(posicao)) {
@@ -167,7 +165,7 @@ public class Jogo {
         return celula.getSimbolo();
     }
 
-    public synchronized void atualizarBombas() {
+    private void atualizarBombas() {
         List<Bomba> restantes = new ArrayList<>();
 
         for (Bomba bomba : bombas) {
@@ -196,7 +194,7 @@ public class Jogo {
     private void avancarTurno() {
         moverInimigos();
         atualizarBombas();
-        verificarColisoes();
+        colisoes.verificar();
         verificarFimJogo();
         this.turno++;
     }
@@ -295,7 +293,7 @@ public class Jogo {
         comecar();
     }
 
-    public synchronized void moverInimigos() {
+    private void moverInimigos() {
         for (Inimigo inimigo : inimigos) {
             if (!inimigo.isDestruido()) {
                 colisoes.agirSemSobrepor(inimigo);
@@ -324,7 +322,7 @@ public class Jogo {
         coletarItemNaPosicao(jogador.getPosicao());
 
         if (tempoReal) {
-            verificarColisoes();
+            colisoes.verificar();
             verificarFimJogo();
         }
     }
@@ -348,7 +346,7 @@ public class Jogo {
             return;
         }
 
-        Bomba bomba = new Bomba(jogador.getPosicao(), jogador, this, jogador.getRaioExplosao(), TEMPO_BOMBA, TEMPO_BOMBA);
+        Bomba bomba = new Bomba(jogador.getPosicao(), jogador, jogador.getRaioExplosao(), TEMPO_BOMBA, TEMPO_BOMBA);
         celula.setBomba(bomba);
 
         Bomba[] novas = Arrays.copyOf(bombas, bombas.length + 1);
@@ -420,7 +418,7 @@ public class Jogo {
         }
 
         colisoes.agirSemSobrepor(inimigo);
-        verificarColisoes();
+        colisoes.verificar();
         verificarFimJogo();
 
         return estado == EstadoJogo.EM_ANDAMENTO && !inimigo.isDestruido();
@@ -470,17 +468,8 @@ public class Jogo {
         comecar();
     }
 
-    public synchronized void verificarColisoes() {
-        colisoes.verificar();
-    }
-
     public synchronized boolean todosInimigosDerrotados() {
-        for (Inimigo inimigo : inimigos) {
-            if (!inimigo.isDestruido()) {
-                return false;
-            }
-        }
-        return true;
+        return getInimigosRestantes() == 0;
     }
 
     public synchronized void vencer() {

@@ -77,20 +77,20 @@ public class PartidaSalva {
 
                 switch (c[0]) {
                     case "BLOCO_INDESTRUTIVEL":
-                        celula.setBloco(new BlocoIndestrutivo(posicao, false));
+                        celula.setBloco(new BlocoIndestrutivo(posicao));
                         break;
                     case "BLOCO_DESTRUTIVEL":
                         Item oculto = c[3].equals("-") ? null : criarItem(c[3].charAt(0), posicao);
 
-                        celula.setBloco(new BlocoDestrutivo(posicao, false, oculto));
+                        celula.setBloco(new BlocoDestrutivo(posicao, oculto));
                         break;
                     case "ARMADILHA":
-                        Bomba original = new Bomba(posicao, jogador, jogo, Integer.parseInt(c[4]), Integer.parseInt(c[5]), Integer.parseInt(c[6]));
+                        Bomba original = new Bomba(posicao, jogador, Integer.parseInt(c[4]), Integer.parseInt(c[5]), Integer.parseInt(c[6]));
 
                         celula.setBloco(new BombaArmadilha(posicao, original, c[3].charAt(0)));
                         break;
                     case "BOMBA":
-                        Bomba bomba = new Bomba(posicao, jogador, jogo, Integer.parseInt(c[3]), Integer.parseInt(c[4]), Integer.parseInt(c[5]));
+                        Bomba bomba = new Bomba(posicao, jogador, Integer.parseInt(c[3]), Integer.parseInt(c[4]), Integer.parseInt(c[5]));
 
                         celula.setBomba(bomba);
                         bombas.add(bomba);

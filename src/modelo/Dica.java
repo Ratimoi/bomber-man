@@ -30,23 +30,25 @@ public class Dica {
 
         restantes--;
 
-        boolean achou = false;
+        String local = (char) ('A' + centro.getLinha()) + "" + centro.getColuna();
 
+        return temPowerUpPerto(tabuleiro, centro)
+                ? "Ha um power-up escondido perto de " + local + "."
+                : "Nao ha power-up escondido perto de " + local + ".";
+    }
+
+    private boolean temPowerUpPerto(Tabuleiro tabuleiro, Posicao centro) {
         for (int linha = centro.getLinha() - ALCANCE; linha <= centro.getLinha() + ALCANCE; linha++) {
             for (int coluna = centro.getColuna() - ALCANCE; coluna <= centro.getColuna() + ALCANCE; coluna++) {
                 Celula celula = tabuleiro.getCelula(new Posicao(coluna, linha));
 
-                if (celula != null && celula.getBloco() instanceof BlocoDestrutivo
-                        && ((BlocoDestrutivo) celula.getBloco()).getItemOculto() instanceof PowerUp) {
-                    achou = true;
+                if (celula != null && celula.getBloco() instanceof BlocoDestrutivo destrutivo
+                        && destrutivo.getItemOculto() instanceof PowerUp) {
+                    return true;
                 }
             }
         }
 
-        String local = (char) ('A' + centro.getLinha()) + "" + centro.getColuna();
-
-        return achou
-                ? "Ha um power-up escondido perto de " + local + "."
-                : "Nao ha power-up escondido perto de " + local + ".";
+        return false;
     }
 }

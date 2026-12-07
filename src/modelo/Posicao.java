@@ -1,8 +1,8 @@
 package modelo;
 
 public class Posicao {
-    private int coluna;
-    private int linha;
+    private final int coluna;
+    private final int linha;
 
     public Posicao(int coluna, int linha) {
         this.coluna = coluna;

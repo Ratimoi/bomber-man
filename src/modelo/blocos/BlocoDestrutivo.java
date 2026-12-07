@@ -4,22 +4,19 @@ import modelo.Posicao;
 import modelo.itens.Item;
 
 public class BlocoDestrutivo extends Bloco {
-    private Item itemOculto;
+    private final Item itemOculto;
 
-    public BlocoDestrutivo(Posicao posicao, boolean transponivel, Item itemOculto) {
-        super(posicao, transponivel);
+    public BlocoDestrutivo(Posicao posicao, Item itemOculto) {
+        super(posicao);
         this.itemOculto = itemOculto;
     }
 
+    @Override
     public char getSimbolo() {
         return '#';
     }
 
     public Item getItemOculto() {
         return itemOculto;
-    }
-
-    public boolean isDestruido() {
-        return true;
     }
 }

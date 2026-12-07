@@ -65,7 +65,7 @@ public class PainelMenu extends JPanel {
         return botao;
     }
 
-    public void onJogar() {
+    private void onJogar() {
         String[] opcoes = { "Novo jogo", "Carregar jogo salvo", "Cancelar" };
         int escolha = JOptionPane.showOptionDialog(janela, "O que voce deseja fazer?", "Jogar",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opcoes, opcoes[0]);
@@ -103,7 +103,7 @@ public class PainelMenu extends JPanel {
         janela.mostrarJogo(jogo);
     }
 
-    public void onCarregar() {
+    private void onCarregar() {
         try {
             janela.mostrarJogo(arquivos.carregarJogo(GerenciadorArquivo.CAMINHO_SAVE));
         } catch (ArquivoException e) {
@@ -111,7 +111,7 @@ public class PainelMenu extends JPanel {
         }
     }
 
-    public void onRanking() {
+    private void onRanking() {
         StringBuilder texto = new StringBuilder();
 
         try {
@@ -136,7 +136,7 @@ public class PainelMenu extends JPanel {
         JOptionPane.showMessageDialog(janela, new JScrollPane(area), "Ranking - Top 10", JOptionPane.PLAIN_MESSAGE);
     }
 
-    public void onSair() {
+    private void onSair() {
         janela.encerrarPrograma();
     }
 }

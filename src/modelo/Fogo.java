@@ -19,11 +19,27 @@ public class Fogo {
         celulas.clear();
     }
 
+    public boolean contem(Posicao posicao, boolean tempoReal) {
+        apagarSeExpirou(tempoReal);
+
+        for (Posicao emChamas : celulas) {
+            if (emChamas.mesmaCasa(posicao)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public List<Posicao> getCelulas(boolean tempoReal) {
+        apagarSeExpirou(tempoReal);
+
+        return new ArrayList<>(celulas);
+    }
+
+    private void apagarSeExpirou(boolean tempoReal) {
         if (tempoReal && System.currentTimeMillis() > ateMs) {
             celulas.clear();
         }
-
-        return new ArrayList<>(celulas);
     }
 }

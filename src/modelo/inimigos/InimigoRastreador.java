@@ -1,7 +1,6 @@
 package modelo.inimigos;
 
-import java.util.Random;
-
+import modelo.Celula;
 import modelo.Direcao;
 import modelo.Posicao;
 import modelo.Tabuleiro;
@@ -12,7 +11,6 @@ public class InimigoRastreador extends Inimigo {
 
     public InimigoRastreador(Posicao posicao) {
         super(posicao, 10, 2);
-        perseguindo = false;
     }
 
     public boolean avistar(Tabuleiro tab, Jogador j) {
@@ -23,16 +21,15 @@ public class InimigoRastreador extends Inimigo {
 
                 Posicao posicaoAtual = new Posicao(coluna, linha);
 
-                if (tab.getCelula(posicaoAtual) == null) {
+                Celula celula = tab.getCelula(posicaoAtual);
+
+                if (celula == null || celula.getBloco() != null) {
                     break;
                 }
 
-                if (tab.getCelula(posicaoAtual).getBloco() != null) {
-                    break;
-                }
-
-                if (posicaoAtual.getColuna() == j.getPosicao().getColuna() && posicaoAtual.getLinha() == j.getPosicao().getLinha()) {
-                    return this.perseguindo = true;
+                if (posicaoAtual.mesmaCasa(j.getPosicao())) {
+                    perseguindo = true;
+                    return true;
                 }
             }
         }
@@ -60,16 +57,7 @@ public class InimigoRastreador extends Inimigo {
             }
         }
 
-        Random random = new Random();
-        int numero = random.nextInt(1, 5);
-
-        return switch (numero) {
-            case 1 -> Direcao.NORTE;
-            case 2 -> Direcao.SUL;
-            case 3 -> Direcao.OESTE;
-            case 4 -> Direcao.LESTE;
-            default -> null;
-        };
+        return direcaoAleatoria();
     }
 
     @Override

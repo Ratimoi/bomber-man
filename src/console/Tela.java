@@ -116,10 +116,10 @@ public class Tela {
     }
 
     public static void mostrarErro(Scanner scanner, ArquivoException e) {
-        Tela.limpar();
-        Tela.cabecalho("ERRO");
+        limpar();
+        cabecalho("ERRO");
         System.out.println();
         System.out.println(e.getMessage().trim());
-        Tela.pausar(scanner, "Pressione ENTER para voltar...");
+        pausar(scanner, "Pressione ENTER para voltar...");
     }
 }

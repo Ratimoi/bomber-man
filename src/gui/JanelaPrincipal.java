@@ -1,6 +1,7 @@
 package gui;
 
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
@@ -12,8 +13,6 @@ import excecoes.ArquivoException;
 import modelo.EstadoJogo;
 import modelo.Jogo;
 import persistencia.GerenciadorArquivo;
-import persistencia.Ranking;
-import persistencia.RegistroRanking;
 
 /** Janela unica do programa: alterna entre o menu e a tela do jogo. */
 public class JanelaPrincipal extends JFrame {
@@ -23,9 +22,9 @@ public class JanelaPrincipal extends JFrame {
     private final GerenciadorArquivo arquivos = new GerenciadorArquivo();
     private final CardLayout cartas = new CardLayout();
     private final JPanel raiz = new JPanel(cartas);
+    private final PainelMenu painelMenu;
     private Jogo jogoAtual;
     private PainelJogo painelJogo;
-    private final PainelMenu painelMenu;
 
     public JanelaPrincipal() {
         super("Bomberman");
@@ -43,7 +42,7 @@ public class JanelaPrincipal extends JFrame {
         });
 
         setSize(780, 860);
-        setMinimumSize(new java.awt.Dimension(520, 600));
+        setMinimumSize(new Dimension(520, 600));
         setLocationRelativeTo(null);
         mostrarMenu();
         setVisible(true);
@@ -156,19 +155,8 @@ public class JanelaPrincipal extends JFrame {
     }
 
     private void registrarNoRanking(Jogo jogo) {
-        Ranking ranking;
-
         try {
-            ranking = arquivos.carregarRanking();
-        } catch (ArquivoException e) {
-            ranking = new Ranking();
-        }
-
-        ranking.adicionar(new RegistroRanking(jogo.getJogador().getNome(), jogo.getJogador().getPontuacao(),
-                jogo.getTempoSegundos()));
-
-        try {
-            arquivos.salvarRanking(ranking);
+            arquivos.registrarNoRanking(jogo);
         } catch (ArquivoException e) {
             JOptionPane.showMessageDialog(this, e.getMessage().trim(), "Erro no ranking", JOptionPane.ERROR_MESSAGE);
         }

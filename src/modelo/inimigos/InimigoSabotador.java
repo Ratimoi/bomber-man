@@ -1,6 +1,6 @@
 package modelo.inimigos;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 import modelo.Celula;
 import modelo.Direcao;
@@ -19,11 +19,7 @@ public class InimigoSabotador extends Inimigo {
     public void agir(Tabuleiro tab, Jogador j) {
         Bomba bombaEncontrada = procurarBomba(tab);
 
-        boolean sobreJogador = bombaEncontrada != null
-                && bombaEncontrada.getPosicao().getLinha() == j.getPosicao().getLinha()
-                && bombaEncontrada.getPosicao().getColuna() == j.getPosicao().getColuna();
-
-        if (bombaEncontrada != null && !sobreJogador) {
+        if (bombaEncontrada != null && !bombaEncontrada.getPosicao().mesmaCasa(j.getPosicao())) {
             BombaArmadilha armadilha = desarmar(bombaEncontrada);
 
             if (armadilha != null) {
@@ -39,16 +35,7 @@ public class InimigoSabotador extends Inimigo {
 
     @Override
     public Direcao decidirMovimento(Tabuleiro tab, Jogador j) {
-        Random random = new Random();
-        int numero = random.nextInt(1, 5);
-
-        return switch (numero) {
-            case 1 -> Direcao.NORTE;
-            case 2 -> Direcao.SUL;
-            case 3 -> Direcao.OESTE;
-            case 4 -> Direcao.LESTE;
-            default -> null;
-        };
+        return direcaoAleatoria();
     }
 
     public BombaArmadilha desarmar(Bomba b) {
@@ -56,11 +43,9 @@ public class InimigoSabotador extends Inimigo {
             return null;
         }
 
-        char disfarce = (new Random().nextInt(1, 3) == 1) ? '█' : '#';
+        char disfarce = ThreadLocalRandom.current().nextBoolean() ? '█' : '#';
 
-        BombaArmadilha bombaArmadilha = new BombaArmadilha(b.getPosicao(), b, disfarce);
-
-        return bombaArmadilha;
+        return new BombaArmadilha(b.getPosicao(), b, disfarce);
     }
 
     @Override
@@ -77,11 +62,7 @@ public class InimigoSabotador extends Inimigo {
                 Posicao posicaoAtual = new Posicao(coluna, linha);
                 Celula celula = tab.getCelula(posicaoAtual);
 
-                if (celula == null) {
-                    break;
-                }
-
-                if (celula.getBloco() != null) {
+                if (celula == null || celula.getBloco() != null) {
                     break;
                 }
 

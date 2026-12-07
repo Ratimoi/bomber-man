@@ -4,11 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 public class Ranking {
-    private ArrayList<RegistroRanking> registros;
-
-    public Ranking() {
-        this.registros = new ArrayList<>();
-    }
+    private final ArrayList<RegistroRanking> registros = new ArrayList<>();
 
     public void adicionar(RegistroRanking r) {
         registros.add(r);

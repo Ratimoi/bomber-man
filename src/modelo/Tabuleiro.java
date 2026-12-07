@@ -1,8 +1,8 @@
 package modelo;
 
 public class Tabuleiro {
-    private Celula[][] celulas;
-    private int tamanho;
+    private final Celula[][] celulas;
+    private final int tamanho;
 
     public Tabuleiro(int tamanho) {
         this.celulas = new Celula[tamanho][tamanho];
@@ -10,8 +10,7 @@ public class Tabuleiro {
 
         for (int linha = 0; linha < tamanho; linha++) {
             for (int coluna = 0; coluna < tamanho; coluna++) {
-                Posicao p = new Posicao(coluna, linha);
-                this.celulas[linha][coluna] = new Celula(null, null, null, p);
+                this.celulas[linha][coluna] = new Celula();
             }
         }
     }
@@ -28,10 +27,9 @@ public class Tabuleiro {
     }
 
     public boolean isLivre(Posicao p) {
-        if (getCelula(p) != null) {
-            return getCelula(p).isTransponivel();
-        }
-        return false;
+        Celula celula = getCelula(p);
+
+        return celula != null && celula.isTransponivel();
     }
 
     public boolean posicaoValida(Posicao p) {

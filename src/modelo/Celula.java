@@ -8,14 +8,6 @@ public class Celula {
     private Bloco bloco;
     private Bomba bomba;
     private Item item;
-    private Posicao posicao;
-
-    Celula(Bloco bloco, Bomba bomba, Item item, Posicao posicao) {
-        this.bloco = bloco;
-        this.bomba = bomba;
-        this.item = item;
-        this.posicao = posicao;
-    }
 
     public Bloco getBloco() {
         return bloco;
@@ -32,13 +24,13 @@ public class Celula {
     public char getSimbolo() {
         if (bloco != null) {
             return bloco.getSimbolo();
-        } else if (bomba != null) {
-            return bomba.getSimbolo();
-        } else if (item != null){
-            return item.getSimbolo();
         }
 
-        return ' ';
+        if (bomba != null) {
+            return bomba.getSimbolo();
+        }
+
+        return item != null ? item.getSimbolo() : ' ';
     }
 
     public boolean isTransponivel() {

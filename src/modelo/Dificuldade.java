@@ -5,9 +5,9 @@ public enum Dificuldade {
     MEDIO("data/mapas/medio.txt", 10, 0.40),
     DIFICIL("data/mapas/dificil.txt", 15, 0.50);
 
-    private String arquivoMapa;
-    private int quantidadeInimigos;
-    private double densidadeCaixotes;
+    private final String arquivoMapa;
+    private final int quantidadeInimigos;
+    private final double densidadeCaixotes;
 
     Dificuldade(String arquivoMapa, int quantidadeInimigos, double densidadeCaixotes) {
         this.arquivoMapa = arquivoMapa;

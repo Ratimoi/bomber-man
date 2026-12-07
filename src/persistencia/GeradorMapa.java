@@ -1,9 +1,5 @@
 package persistencia;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Random;
@@ -28,11 +24,9 @@ import modelo.itens.PowerUpRaio;
 public class GeradorMapa {
     private static final int DISTANCIA_MINIMA_INIMIGO = 5;
 
-    private final Random random;
+    private static final String BOM = "\uFEFF";
 
-    public GeradorMapa() {
-        this.random = new Random();
-    }
+    private final Random random;
 
     public GeradorMapa(long semente) {
         this.random = new Random(semente);
@@ -41,20 +35,12 @@ public class GeradorMapa {
     public Tabuleiro carregarArquivo(String caminho) throws ArquivoException {
         ArrayList<String> linhas = new ArrayList<>();
 
-        try (BufferedReader leitor = new BufferedReader(new FileReader(caminho, StandardCharsets.UTF_8))) {
-            String linha;
+        for (String linha : ArquivoTexto.lerLinhas(caminho)) {
+            String limpa = linhas.isEmpty() && linha.startsWith(BOM) ? linha.substring(1) : linha;
 
-            while ((linha = leitor.readLine()) != null) {
-                if (linhas.isEmpty() && linha.startsWith("﻿")) {
-                    linha = linha.substring(1);
-                }
-
-                if (!linha.isBlank()) {
-                    linhas.add(linha);
-                }
+            if (!limpa.isBlank()) {
+                linhas.add(limpa);
             }
-        } catch (IOException e) {
-            throw new ArquivoException("nao foi possivel ler o mapa " + caminho);
         }
 
         int tamanho = linhas.size();
@@ -78,10 +64,10 @@ public class GeradorMapa {
 
                 switch (texto.charAt(coluna)) {
                     case '█':
-                        celula.setBloco(new BlocoIndestrutivo(posicao, false));
+                        celula.setBloco(new BlocoIndestrutivo(posicao));
                         break;
                     case '#':
-                        celula.setBloco(new BlocoDestrutivo(posicao, false, null));
+                        celula.setBloco(new BlocoDestrutivo(posicao, null));
                         break;
                     case '.':
                     case ' ':
@@ -130,7 +116,7 @@ public class GeradorMapa {
                 Celula celula = tab.getCelula(posicao);
 
                 if (celula.getBloco() == null && coluna + linha > 2 && random.nextDouble() < dif.getDensidadeCaixotes()) {
-                    celula.setBloco(new BlocoDestrutivo(posicao, false, null));
+                    celula.setBloco(new BlocoDestrutivo(posicao, null));
                 }
             }
         }
@@ -175,7 +161,7 @@ public class GeradorMapa {
             for (int coluna = 1; coluna < tamanho; coluna += 2) {
                 Posicao posicao = new Posicao(coluna, linha);
 
-                tab.getCelula(posicao).setBloco(new BlocoIndestrutivo(posicao, false));
+                tab.getCelula(posicao).setBloco(new BlocoIndestrutivo(posicao));
             }
         }
 
@@ -200,7 +186,7 @@ public class GeradorMapa {
     }
 
     private void esconder(Tabuleiro tab, Posicao posicao, Item item) {
-        tab.getCelula(posicao).setBloco(new BlocoDestrutivo(posicao, false, item));
+        tab.getCelula(posicao).setBloco(new BlocoDestrutivo(posicao, item));
     }
 
     private void liberarInicio(Tabuleiro tab) {

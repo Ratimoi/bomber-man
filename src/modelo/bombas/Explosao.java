@@ -13,21 +13,19 @@ import modelo.blocos.BlocoIndestrutivo;
 import modelo.itens.Item;
 
 public class Explosao {
-    private List<Posicao> celulasAtingidas;
-    private Posicao origem;
-    private int raio;
+    private final List<Posicao> celulasAtingidas = new ArrayList<>();
+    private final Posicao origem;
+    private final int raio;
 
     Explosao(Posicao origem, int raio) {
         this.origem = origem;
         this.raio = raio;
-        this.celulasAtingidas = new ArrayList<>();
-
         celulasAtingidas.add(origem);
     }
 
     public boolean atinge(Posicao p) {
         for (Posicao pos : celulasAtingidas) {
-            if (pos.getLinha() == p.getLinha() && pos.getColuna() == p.getColuna()) {
+            if (pos.mesmaCasa(p)) {
                 return true;
             }
         }

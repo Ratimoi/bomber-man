@@ -8,6 +8,7 @@ public class GerenciadorThreads {
     private final List<ThreadJogo> threads = new ArrayList<>();
 
     public void iniciar(ThreadJogo thread) {
+        threads.removeIf(antiga -> !antiga.isAlive());
         threads.add(thread);
         thread.start();
     }

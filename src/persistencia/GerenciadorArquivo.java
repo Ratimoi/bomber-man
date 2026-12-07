@@ -2,6 +2,7 @@ package persistencia;
 
 import excecoes.ArquivoException;
 import modelo.Jogo;
+import modelo.personagens.Jogador;
 
 /** Fachada da persistencia: delega para PartidaSalva e RankingArquivo. */
 public class GerenciadorArquivo {
@@ -17,6 +18,22 @@ public class GerenciadorArquivo {
 
     public Ranking carregarRanking() throws ArquivoException {
         return ranking.carregar();
+    }
+
+    /** Adiciona o resultado da partida ao ranking; se o ranking estiver ilegivel, recomeca um novo. */
+    public void registrarNoRanking(Jogo jogo) throws ArquivoException {
+        Ranking atual;
+
+        try {
+            atual = carregarRanking();
+        } catch (ArquivoException e) {
+            atual = new Ranking();
+        }
+
+        Jogador jogador = jogo.getJogador();
+
+        atual.adicionar(new RegistroRanking(jogador.getNome(), jogador.getPontuacao(), jogo.getTempoSegundos()));
+        salvarRanking(atual);
     }
 
     public void salvarJogo(Jogo jogo, String caminho) throws ArquivoException {

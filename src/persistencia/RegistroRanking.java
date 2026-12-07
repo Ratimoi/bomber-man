@@ -1,9 +1,9 @@
 package persistencia;
 
 public class RegistroRanking implements Comparable<RegistroRanking> {
-    private String nome;
-    private int pontuacao;
-    private long tempoSegundos;
+    private final String nome;
+    private final int pontuacao;
+    private final long tempoSegundos;
 
     public RegistroRanking(String nome, int pontuacao, long tempoSegundos) {
         String limpo = nome == null ? "" : nome.replace(';', ' ').replace('\n', ' ').replace('\r', ' ').trim();

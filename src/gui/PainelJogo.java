@@ -2,6 +2,7 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -44,7 +45,7 @@ public class PainelJogo extends JPanel {
         setLayout(new BorderLayout());
 
         JPanel topo = new JPanel(new BorderLayout());
-        JPanel textos = new JPanel(new java.awt.GridLayout(3, 1));
+        JPanel textos = new JPanel(new GridLayout(3, 1));
 
         textos.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         linhaStatus1.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));

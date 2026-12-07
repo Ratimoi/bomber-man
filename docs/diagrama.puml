@@ -132,18 +132,13 @@ package javax.swing {
 
 package modelo {
     package blocos {
-        abstract class Bloco {
-            # transponivel: boolean
-
-            + isTransponivel(): boolean
-        }
+        abstract class Bloco
 
         class BlocoDestrutivo {
             - itemOculto: Item
 
             + getItemOculto(): Item
             + getSimbolo(): char
-            + isDestruido(): boolean
         }
 
         class BlocoIndestrutivo {
@@ -154,7 +149,6 @@ package modelo {
     package bombas {
         class Bomba {
             - dono: Jogador
-            - jogo: Jogo
             - raio: int
             - tempoRestante: int
             - tempoTotal: int
@@ -190,7 +184,6 @@ package modelo {
 
     package inimigos {
         abstract class Inimigo {
-            # jogo: Jogo
             # pontos: int
             # velocidade: int
 
@@ -198,6 +191,7 @@ package modelo {
             + {abstract} decidirMovimento(tab: Tabuleiro, j: Jogador): Direcao
             + getIntervaloMs(): int
             + getPontos(): int
+            # {static} direcaoAleatoria(): Direcao
         }
 
         class InimigoComum {
@@ -364,6 +358,7 @@ package modelo {
         - celulas: List<Posicao>
 
         + adicionar(novas: List<Posicao>, tempoReal: boolean): void
+        + contem(posicao: Posicao, tempoReal: boolean): boolean
         + getCelulas(tempoReal: boolean): List<Posicao>
         + limpar(): void
     }
@@ -387,7 +382,6 @@ package modelo {
         - bloco: Bloco
         - bomba: Bomba
         - item: Item
-        - posicao: Posicao
 
         + getBloco(): Bloco
         + getBomba(): Bomba
@@ -465,7 +459,6 @@ package modelo {
 
         + agirInimigo(inimigo: Inimigo): boolean
         + alternarDebug(): void
-        + atualizarBombas(): void
         + continuar(): void
         + encerrar(): void
         + esperar(): void
@@ -488,7 +481,6 @@ package modelo {
         + isPausado(): boolean
         + isReinicioPendente(): boolean
         + isTempoReal(): boolean
-        + moverInimigos(): void
         + moverJogador(dir: Direcao): void
         + pausar(): void
         + pedirDica(centro: Posicao): String
@@ -500,7 +492,6 @@ package modelo {
         + tickBomba(bomba: Bomba): boolean
         + todosInimigosDerrotados(): boolean
         + vencer(): void
-        + verificarColisoes(): void
         + verificarFimJogo(): boolean
     }
 
@@ -561,6 +552,7 @@ package persistencia {
 
         + carregarJogo(caminho: String): Jogo
         + carregarRanking(): Ranking
+        + registrarNoRanking(jogo: Jogo): void
         + salvarJogo(jogo: Jogo, caminho: String): void
         + salvarRanking(r: Ranking): void
     }

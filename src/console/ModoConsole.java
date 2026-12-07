@@ -11,8 +11,6 @@ import modelo.Posicao;
 import modelo.bombas.Bomba;
 import modelo.personagens.Jogador;
 import persistencia.GerenciadorArquivo;
-import persistencia.Ranking;
-import persistencia.RegistroRanking;
 
 /** Partida no console, por turnos: leitura de comandos e desenho da tela. */
 public class ModoConsole {
@@ -216,20 +214,8 @@ public class ModoConsole {
     }
 
     private static void registrarNoRanking(GerenciadorArquivo arquivos, Jogo jogo) {
-        Ranking ranking;
-
         try {
-            ranking = arquivos.carregarRanking();
-        } catch (ArquivoException e) {
-            ranking = new Ranking();
-        }
-
-        Jogador jogador = jogo.getJogador();
-
-        ranking.adicionar(new RegistroRanking(jogador.getNome(), jogador.getPontuacao(), jogo.getTempoSegundos()));
-
-        try {
-            arquivos.salvarRanking(ranking);
+            arquivos.registrarNoRanking(jogo);
         } catch (ArquivoException e) {
             System.out.println(e.getMessage().trim());
         }
