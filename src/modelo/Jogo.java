@@ -5,7 +5,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-import excecoes.ArquivoException;
 import excecoes.LimiteBombaException;
 import excecoes.LimiteDicaException;
 import excecoes.MovimentoInvalidoException;
@@ -20,10 +19,8 @@ import modelo.personagens.Jogador;
 import modelo.threads.ThreadBomba;
 import modelo.threads.ThreadInimigo;
 import modelo.threads.GerenciadorThreads;
-import persistencia.GeradorMapa;
 
 public class Jogo {
-    private static final int TAMANHO_PADRAO = 11;
     private static final int TEMPO_BOMBA = 5;
 
     private Bomba bombaPlantadaNoTurno;
@@ -137,17 +134,17 @@ public class Jogo {
 
     public synchronized char getSimboloNaPosicao(Posicao posicao) {
         for (Posicao emChamas : getFogo()) {
-            if (mesmaPosicao(emChamas, posicao)) {
+            if (emChamas.mesmaCasa(posicao)) {
                 return '+';
             }
         }
 
-        if (!jogador.isDestruido() && mesmaPosicao(jogador.getPosicao(), posicao)) {
+        if (!jogador.isDestruido() && jogador.getPosicao().mesmaCasa(posicao)) {
             return jogador.getSimbolo();
         }
 
         for (Inimigo inimigo : inimigos) {
-            if (!inimigo.isDestruido() && mesmaPosicao(inimigo.getPosicao(), posicao)) {
+            if (!inimigo.isDestruido() && inimigo.getPosicao().mesmaCasa(posicao)) {
                 return inimigo.getSimbolo();
             }
         }
@@ -213,10 +210,6 @@ public class Jogo {
         this.turno++;
     }
 
-    private boolean mesmaPosicao(Posicao a, Posicao b) {
-        return a.getLinha() == b.getLinha() && a.getColuna() == b.getColuna();
-    }
-
     private void coletarItemNaPosicao(Posicao posicao) {
         Celula celula = this.tabuleiro.getCelula(posicao);
         Item item = celula.getItem();
@@ -274,7 +267,7 @@ public class Jogo {
         inimigo.agir(this.tabuleiro, this.jogador);
 
         for (Inimigo outro : inimigos) {
-            if (outro != inimigo && !outro.isDestruido() && mesmaPosicao(outro.getPosicao(), inimigo.getPosicao())) {
+            if (outro != inimigo && !outro.isDestruido() && outro.getPosicao().mesmaCasa(inimigo.getPosicao())) {
                 inimigo.setPosicao(anterior);
                 return;
             }
@@ -344,17 +337,10 @@ public class Jogo {
 
     private void montarFase() {
         threads.pararTodas();
-        GeradorMapa gerador = new GeradorMapa(this.semente);
+        Fase fase = Fase.montar(this.semente, dificuldade);
 
-        try {
-            this.tabuleiro = gerador.carregarArquivo(dificuldade.getArquivoMapa());
-            gerador.espalharCaixotes(this.tabuleiro, dificuldade);
-            gerador.espalharItens(this.tabuleiro);
-        } catch (ArquivoException e) {
-            this.tabuleiro = gerador.gerar(TAMANHO_PADRAO, dificuldade);
-        }
-
-        this.inimigos = gerador.espalharInimigos(this.tabuleiro, dificuldade).toArray(new Inimigo[0]);
+        this.tabuleiro = fase.getTabuleiro();
+        this.inimigos = fase.getInimigos();
         this.bombas = new Bomba[0];
         this.bombaPlantadaNoTurno = null;
         this.reinicioPendente = false;
@@ -566,7 +552,7 @@ public class Jogo {
         }
 
         for (Inimigo inimigo : inimigos) {
-            if (!inimigo.isDestruido() && mesmaPosicao(inimigo.getPosicao(), jogador.getPosicao())) {
+            if (!inimigo.isDestruido() && inimigo.getPosicao().mesmaCasa(jogador.getPosicao())) {
                 jogadorAtingido("Um inimigo te pegou!");
                 return;
             }

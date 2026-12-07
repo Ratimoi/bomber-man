@@ -28,6 +28,10 @@ public class Posicao {
         }
     }
 
+    public boolean mesmaCasa(Posicao outra) {
+        return this.coluna == outra.coluna && this.linha == outra.linha;
+    }
+
     public int getColuna() {
         return this.coluna;
     }
