@@ -9,6 +9,8 @@ import modelo.personagens.Jogador;
 import modelo.personagens.Personagem;
 
 abstract public class Inimigo extends Personagem {
+    private static final int INTERVALO_BASE_MS = 800;
+
     protected Jogo jogo;
     protected int pontos;
     protected int velocidade;
@@ -27,6 +29,10 @@ abstract public class Inimigo extends Personagem {
         } catch (MovimentoInvalidoException ignored) {
 
         }
+    }
+
+    public int getIntervaloMs() {
+        return INTERVALO_BASE_MS / velocidade;
     }
 
     public int getPontos() {

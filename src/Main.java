@@ -1,12 +1,16 @@
 import java.util.ArrayList;
 import java.util.Scanner;
 
+import javax.swing.SwingUtilities;
+
 import excecoes.ArquivoException;
 import excecoes.LimiteDicaException;
 import excecoes.MovimentoInvalidoException;
+import gui.JanelaPrincipal;
 import modelo.Dificuldade;
 import modelo.EstadoJogo;
 import modelo.Jogo;
+import modelo.Posicao;
 import modelo.bombas.Bomba;
 import modelo.personagens.Jogador;
 import persistencia.GerenciadorArquivo;
@@ -19,6 +23,14 @@ public class Main {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("--console")) {
+            executarConsole();
+        } else {
+            SwingUtilities.invokeLater(JanelaPrincipal::new);
+        }
+    }
+
+    private static void executarConsole() {
         Scanner scanner = new Scanner(System.in);
         GerenciadorArquivo arquivos = new GerenciadorArquivo();
         boolean sair = false;
@@ -138,11 +150,7 @@ public class Main {
                     aviso = executar(jogo, 'B');
                     break;
                 case 'H':
-                    try {
-                        aviso = jogo.pedirDica();
-                    } catch (LimiteDicaException e) {
-                        aviso = "Sem dicas restantes.";
-                    }
+                    aviso = pedirDica(scanner, jogo);
                     break;
                 case 'E':
                     jogo.esperar();
@@ -165,6 +173,25 @@ public class Main {
         Tela.pausar(scanner, "Pressione ENTER para continuar...");
 
         return Saida.FIM_DE_JOGO;
+    }
+
+    private static String pedirDica(Scanner scanner, Jogo jogo) {
+        if (jogo.getDicasRestantes() <= 0) {
+            return "Sem dicas restantes.";
+        }
+
+        System.out.print("Informe uma posicao (ex.: C5): ");
+        Posicao posicao = Posicao.deCoordenada(scanner.nextLine());
+
+        if (posicao == null) {
+            return "Posicao invalida. Use uma letra e um numero, como C5.";
+        }
+
+        try {
+            return jogo.pedirDica(posicao);
+        } catch (LimiteDicaException e) {
+            return "Sem dicas restantes.";
+        }
     }
 
     private static String executar(Jogo jogo, char comando) {

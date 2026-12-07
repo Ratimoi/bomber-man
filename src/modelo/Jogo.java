@@ -16,14 +16,20 @@ import modelo.bombas.Explosao;
 import modelo.inimigos.Inimigo;
 import modelo.itens.Item;
 import modelo.itens.PortaSaida;
+import modelo.itens.PowerUp;
 import modelo.itens.PowerUpBomba;
 import modelo.itens.PowerUpRaio;
 import modelo.personagens.Jogador;
+import modelo.threads.ThreadBomba;
+import modelo.threads.ThreadInimigo;
+import modelo.threads.ThreadJogo;
 import persistencia.GeradorMapa;
 
 public class Jogo {
     private static final int TAMANHO_PADRAO = 11;
     private static final int TEMPO_BOMBA = 5;
+    private static final long DURACAO_FOGO_MS = 700;
+    private static final int MAX_MENSAGENS = 20;
 
     private Bomba bombaPlantadaNoTurno;
     private Bomba[] bombas;
@@ -31,16 +37,22 @@ public class Jogo {
     private Dificuldade dificuldade;
     private EstadoJogo estado;
     private List<Posicao> fogo = new ArrayList<>();
+    private long fogoAteMs = Long.MAX_VALUE;
     private long inicioMs;
     private Inimigo[] inimigos;
     private Jogador jogador;
     private List<String> mensagens = new ArrayList<>();
     private boolean modoDebug;
+    private Runnable ouvinte;
+    private boolean pausado;
+    private long pausadoDesdeMs;
     private String nomeJogador;
     private boolean reinicioPendente;
     private long semente;
     private Tabuleiro tabuleiro;
     private long tempoAnteriorMs;
+    private boolean tempoReal;
+    private final List<ThreadJogo> threads = new ArrayList<>();
     private int turno;
 
     public Jogo(Dificuldade dificuldade, String nomeJogador) {
@@ -48,31 +60,31 @@ public class Jogo {
         this.nomeJogador = nomeJogador;
     }
 
-    public void alternarDebug() {
+    public synchronized void alternarDebug() {
         this.modoDebug = !this.modoDebug;
     }
 
-    public Bomba[] getBombas() {
+    public synchronized Bomba[] getBombas() {
         return bombas.clone();
     }
 
-    public int getDicasRestantes() {
+    public synchronized int getDicasRestantes() {
         return dicasRestantes;
     }
 
-    public Dificuldade getDificuldade() {
+    public synchronized Dificuldade getDificuldade() {
         return dificuldade;
     }
 
-    public EstadoJogo getEstado() {
+    public synchronized EstadoJogo getEstado() {
         return estado;
     }
 
-    public Inimigo[] getInimigos() {
+    public synchronized Inimigo[] getInimigos() {
         return inimigos.clone();
     }
 
-    public int getInimigosRestantes() {
+    public synchronized int getInimigosRestantes() {
         int vivos = 0;
 
         for (Inimigo inimigo : inimigos) {
@@ -84,39 +96,43 @@ public class Jogo {
         return vivos;
     }
 
-    public Jogador getJogador() {
+    public synchronized Jogador getJogador() {
         return jogador;
     }
 
-    public List<String> getMensagens() {
-        return new ArrayList<>(mensagens);
+    public synchronized List<String> getMensagens() {
+        int de = Math.max(0, mensagens.size() - 5);
+
+        return new ArrayList<>(mensagens.subList(de, mensagens.size()));
     }
 
-    public long getSemente() {
+    public synchronized long getSemente() {
         return semente;
     }
 
-    public Tabuleiro getTabuleiro() {
+    public synchronized Tabuleiro getTabuleiro() {
         return tabuleiro;
     }
 
-    public long getTempoSegundos() {
-        return (tempoAnteriorMs + System.currentTimeMillis() - inicioMs) / 1000;
+    public synchronized long getTempoSegundos() {
+        long agora = pausado ? pausadoDesdeMs : System.currentTimeMillis();
+
+        return (tempoAnteriorMs + agora - inicioMs) / 1000;
     }
 
-    public int getTurno() {
+    public synchronized int getTurno() {
         return turno;
     }
 
-    public boolean isModoDebug() {
+    public synchronized boolean isModoDebug() {
         return modoDebug;
     }
 
-    public boolean isReinicioPendente() {
+    public synchronized boolean isReinicioPendente() {
         return reinicioPendente;
     }
 
-    public void restaurar(Tabuleiro tabuleiro, Jogador jogador, List<Inimigo> inimigos, List<Bomba> bombas, int turno, int dicasRestantes, boolean modoDebug, long semente, long tempoSegundos) {
+    public synchronized void restaurar(Tabuleiro tabuleiro, Jogador jogador, List<Inimigo> inimigos, List<Bomba> bombas, int turno, int dicasRestantes, boolean modoDebug, long semente, long tempoSegundos) {
         this.tabuleiro = tabuleiro;
         this.jogador = jogador;
         this.inimigos = inimigos.toArray(new Inimigo[0]);
@@ -133,7 +149,7 @@ public class Jogo {
         this.inicioMs = System.currentTimeMillis();
     }
 
-    public void imprimir() {
+    public synchronized void imprimir() {
         int tamanho = this.tabuleiro.getTamanho();
         StringBuilder cabecalho = new StringBuilder("  ");
 
@@ -153,8 +169,8 @@ public class Jogo {
         }
     }
 
-    private char getSimboloNaPosicao(Posicao posicao) {
-        for (Posicao emChamas : fogo) {
+    public synchronized char getSimboloNaPosicao(Posicao posicao) {
+        for (Posicao emChamas : getFogo()) {
             if (mesmaPosicao(emChamas, posicao)) {
                 return '+';
             }
@@ -183,7 +199,7 @@ public class Jogo {
         return celula.getSimbolo();
     }
 
-    public void atualizarBombas() {
+    public synchronized void atualizarBombas() {
         List<Bomba> restantes = new ArrayList<>();
 
         for (Bomba bomba : bombas) {
@@ -199,13 +215,7 @@ public class Jogo {
             }
 
             if (bomba.getTempoRestante() <= 0) {
-                Explosao explosao = bomba.explodir(this.tabuleiro);
-
-                celula.removerBomba();
-                bomba.getDono().liberarBomba();
-                mensagens.add("Uma bomba explodiu!");
-                fogo.addAll(explosao.getCelulasAtingidas());
-                aplicarDanoExplosao(explosao);
+                explodirBomba(bomba, celula);
             } else {
                 restantes.add(bomba);
             }
@@ -224,7 +234,7 @@ public class Jogo {
             if (!inimigo.isDestruido() && explosao.atinge(inimigo.getPosicao())) {
                 inimigo.receberDano(this.tabuleiro);
                 jogador.adicionarPontos(inimigo.getPontos());
-                mensagens.add("Inimigo derrotado! +" + inimigo.getPontos() + " pontos.");
+                registrar("Inimigo derrotado! +" + inimigo.getPontos() + " pontos.");
             }
         }
     }
@@ -249,11 +259,11 @@ public class Jogo {
             item.coletar(this.jogador, this);
 
             if (item instanceof PowerUpBomba) {
-                mensagens.add("Power-up! Agora voce pode plantar mais uma bomba.");
+                registrar("Power-up! Agora voce pode plantar mais uma bomba.");
             } else if (item instanceof PowerUpRaio) {
-                mensagens.add("Power-up! O raio da explosao aumentou.");
+                registrar("Power-up! O raio da explosao aumentou.");
             } else if (item instanceof PortaSaida) {
-                mensagens.add(((PortaSaida) item).isAberta()
+                registrar(((PortaSaida) item).isAberta()
                         ? "Voce escapou pela porta de saida!"
                         : "A porta esta trancada: derrote todos os inimigos primeiro.");
             }
@@ -279,8 +289,8 @@ public class Jogo {
 
         Explosao explosao = armadilha.getBombaOriginal().explodir(this.tabuleiro);
 
-        mensagens.add("Era uma armadilha! Ela detonou.");
-        fogo.addAll(explosao.getCelulasAtingidas());
+        registrar("Era uma armadilha! Ela detonou.");
+        adicionarFogo(explosao.getCelulasAtingidas());
         aplicarDanoExplosao(explosao);
     }
 
@@ -292,24 +302,94 @@ public class Jogo {
         jogador.receberDano(this.tabuleiro);
 
         if (jogador.isDestruido()) {
-            mensagens.add(motivo + " Suas vidas acabaram.");
+            registrar(motivo + " Suas vidas acabaram.");
         } else {
             reinicioPendente = true;
-            mensagens.add(motivo + " Vidas restantes: " + jogador.getVidas() + ".");
+            registrar(motivo + " Vidas restantes: " + jogador.getVidas() + ".");
         }
     }
 
-    private void limparTurno() {
-        fogo.clear();
-        mensagens.clear();
+    private void adicionarFogo(List<Posicao> celulas) {
+        fogo.addAll(celulas);
+        fogoAteMs = tempoReal ? System.currentTimeMillis() + DURACAO_FOGO_MS : Long.MAX_VALUE;
     }
 
-    public void esperar() {
+    private void explodirBomba(Bomba bomba, Celula celula) {
+        Explosao explosao = bomba.explodir(this.tabuleiro);
+
+        celula.removerBomba();
+        bomba.getDono().liberarBomba();
+        registrar("Uma bomba explodiu!");
+        adicionarFogo(explosao.getCelulasAtingidas());
+        aplicarDanoExplosao(explosao);
+    }
+
+    private void iniciarThread(ThreadJogo thread) {
+        threads.add(thread);
+        thread.start();
+    }
+
+    private void iniciarThreads() {
+        if (!tempoReal) {
+            return;
+        }
+
+        pararThreads();
+
+        for (Inimigo inimigo : inimigos) {
+            if (!inimigo.isDestruido()) {
+                iniciarThread(new ThreadInimigo(this, inimigo));
+            }
+        }
+
+        for (Bomba bomba : bombas) {
+            iniciarThread(new ThreadBomba(this, bomba));
+        }
+    }
+
+    private void notificar() {
+        if (ouvinte != null) {
+            ouvinte.run();
+        }
+    }
+
+    private void pararThreads() {
+        for (ThreadJogo thread : threads) {
+            thread.parar();
+        }
+
+        threads.clear();
+    }
+
+    private void registrar(String mensagem) {
+        mensagens.add(mensagem);
+
+        if (mensagens.size() > MAX_MENSAGENS) {
+            mensagens.remove(0);
+        }
+    }
+
+    private void removerBomba(Bomba bomba) {
+        List<Bomba> restantes = new ArrayList<>(Arrays.asList(bombas));
+
+        restantes.remove(bomba);
+        this.bombas = restantes.toArray(new Bomba[0]);
+    }
+
+    private void limparTurno() {
+        if (!tempoReal) {
+            fogo.clear();
+            mensagens.clear();
+        }
+    }
+
+    public synchronized void esperar() {
         limparTurno();
         avancarTurno();
     }
 
     private void montarFase() {
+        pararThreads();
         GeradorMapa gerador = new GeradorMapa(this.semente);
 
         try {
@@ -336,14 +416,16 @@ public class Jogo {
         this.estado = EstadoJogo.EM_ANDAMENTO;
         this.tempoAnteriorMs = 0;
         this.inicioMs = System.currentTimeMillis();
+        this.pausado = false;
+        iniciarThreads();
     }
 
-    public void iniciar() {
+    public synchronized void iniciar() {
         this.semente = new Random().nextLong();
         comecar();
     }
 
-    public void moverInimigos() {
+    public synchronized void moverInimigos() {
         for (Inimigo inimigo : inimigos) {
             if (!inimigo.isDestruido()) {
                 inimigo.agir(this.tabuleiro, this.jogador);
@@ -351,7 +433,7 @@ public class Jogo {
         }
     }
 
-    public void moverJogador(Direcao dir) throws MovimentoInvalidoException {
+    public synchronized void moverJogador(Direcao dir) throws MovimentoInvalidoException {
         Posicao atual = jogador.getPosicao();
         Posicao destino = new Posicao(atual.getColuna() + dir.getdColuna(), atual.getLinha() + dir.getdLinha());
         Celula celulaDestino = this.tabuleiro.getCelula(destino);
@@ -359,35 +441,68 @@ public class Jogo {
         if (celulaDestino != null && celulaDestino.getBloco() instanceof BombaArmadilha) {
             limparTurno();
             detonarArmadilha(celulaDestino, (BombaArmadilha) celulaDestino.getBloco());
+
+            if (tempoReal) {
+                verificarFimJogo();
+            }
+
             return;
         }
 
         jogador.mover(dir, this.tabuleiro);
         limparTurno();
         coletarItemNaPosicao(jogador.getPosicao());
+
+        if (tempoReal) {
+            verificarColisoes();
+            verificarFimJogo();
+        }
     }
 
-    public String pedirDica() throws LimiteDicaException {
+    /** Dica: informa se ha power-up escondido a ate 2 casas da posicao indicada. */
+    public synchronized String pedirDica(Posicao centro) throws LimiteDicaException {
         if (dicasRestantes <= 0) {
             throw new LimiteDicaException();
         }
 
+        if (!tabuleiro.posicaoValida(centro)) {
+            return "Posicao fora do tabuleiro. A dica nao foi gasta.";
+        }
+
         dicasRestantes--;
-        return "Fuja dos inimigos e plante bombas perto de blocos destrutiveis.";
+
+        boolean achou = false;
+
+        for (int linha = centro.getLinha() - 2; linha <= centro.getLinha() + 2; linha++) {
+            for (int coluna = centro.getColuna() - 2; coluna <= centro.getColuna() + 2; coluna++) {
+                Celula celula = tabuleiro.getCelula(new Posicao(coluna, linha));
+
+                if (celula != null && celula.getBloco() instanceof BlocoDestrutivo
+                        && ((BlocoDestrutivo) celula.getBloco()).getItemOculto() instanceof PowerUp) {
+                    achou = true;
+                }
+            }
+        }
+
+        String local = (char) ('A' + centro.getLinha()) + "" + centro.getColuna();
+
+        return achou
+                ? "Ha um power-up escondido perto de " + local + "."
+                : "Nao ha power-up escondido perto de " + local + ".";
     }
 
-    public void plantarBomba() {
+    public synchronized void plantarBomba() {
         Celula celula = this.tabuleiro.getCelula(jogador.getPosicao());
 
         if (celula.getBomba() != null) {
-            mensagens.add("Ja existe uma bomba aqui.");
+            registrar("Ja existe uma bomba aqui.");
             return;
         }
 
         try {
             jogador.plantarBomba();
         } catch (LimiteBombaException e) {
-            mensagens.add("Limite de bombas atingido!");
+            registrar("Limite de bombas atingido!");
             return;
         }
 
@@ -398,10 +513,14 @@ public class Jogo {
         novas[bombas.length] = bomba;
         this.bombas = novas;
         this.bombaPlantadaNoTurno = bomba;
-        mensagens.add("Bomba plantada! Ela explode em " + TEMPO_BOMBA + " turnos.");
+        registrar("Bomba plantada! Ela explode em " + TEMPO_BOMBA + (tempoReal ? " segundos." : " turnos."));
+
+        if (tempoReal) {
+            iniciarThread(new ThreadBomba(this, bomba));
+        }
     }
 
-    public void processarTurno(char cmd) throws MovimentoInvalidoException {
+    public synchronized void processarTurno(char cmd) throws MovimentoInvalidoException {
         Direcao dir = direcaoDe(cmd);
 
         if (dir != null) {
@@ -411,32 +530,123 @@ public class Jogo {
 
             if (cmd == 'B') {
                 plantarBomba();
-            } else if (cmd == 'D') {
-                try {
-                    mensagens.add(pedirDica());
-                } catch (LimiteDicaException e) {
-                    mensagens.add("Sem dicas restantes.");
-                }
             }
         }
 
         avancarTurno();
     }
 
-    public void reiniciarFase() {
+    // ---------- modo tempo real (threads) ----------
+
+    public synchronized void iniciarTempoReal() {
+        this.tempoReal = true;
+        iniciarThreads();
+    }
+
+    public synchronized void encerrar() {
+        pararThreads();
+    }
+
+    public synchronized boolean isTempoReal() {
+        return tempoReal;
+    }
+
+    public synchronized boolean isPausado() {
+        return pausado;
+    }
+
+    public synchronized void pausar() {
+        if (!pausado) {
+            pausado = true;
+            pausadoDesdeMs = System.currentTimeMillis();
+        }
+    }
+
+    public synchronized void continuar() {
+        if (pausado) {
+            inicioMs += System.currentTimeMillis() - pausadoDesdeMs;
+            pausado = false;
+        }
+    }
+
+    public synchronized void setOuvinte(Runnable ouvinte) {
+        this.ouvinte = ouvinte;
+    }
+
+    public synchronized List<Posicao> getFogo() {
+        if (tempoReal && System.currentTimeMillis() > fogoAteMs) {
+            fogo.clear();
+        }
+
+        return new ArrayList<>(fogo);
+    }
+
+    /** Chamado pela thread de um inimigo; devolve false quando ela deve terminar. */
+    public synchronized boolean agirInimigo(Inimigo inimigo) {
+        if (estado != EstadoJogo.EM_ANDAMENTO || inimigo.isDestruido() || !Arrays.asList(inimigos).contains(inimigo)) {
+            return false;
+        }
+
+        if (pausado || reinicioPendente) {
+            return true;
+        }
+
+        inimigo.agir(this.tabuleiro, this.jogador);
+        verificarColisoes();
+        verificarFimJogo();
+        notificar();
+
+        return estado == EstadoJogo.EM_ANDAMENTO && !inimigo.isDestruido();
+    }
+
+    /** Chamado pela thread de uma bomba a cada segundo; devolve false quando ela deve terminar. */
+    public synchronized boolean tickBomba(Bomba bomba) {
+        if (estado != EstadoJogo.EM_ANDAMENTO || !Arrays.asList(bombas).contains(bomba)) {
+            return false;
+        }
+
+        if (pausado || reinicioPendente) {
+            return true;
+        }
+
+        Celula celula = this.tabuleiro.getCelula(bomba.getPosicao());
+
+        if (celula == null || celula.getBomba() != bomba) {
+            removerBomba(bomba);
+            bomba.getDono().liberarBomba();
+            notificar();
+            return false;
+        }
+
+        bomba.tick();
+
+        if (bomba.getTempoRestante() <= 0) {
+            removerBomba(bomba);
+            explodirBomba(bomba, celula);
+            verificarFimJogo();
+            notificar();
+            return false;
+        }
+
+        notificar();
+        return true;
+    }
+
+    public synchronized void reiniciarFase() {
         montarFase();
 
         this.jogador.setPosicao(new Posicao(0, 0));
         this.jogador.zerarBombasAtivas();
         this.estado = EstadoJogo.EM_ANDAMENTO;
-        mensagens.add("Fase reiniciada.");
+        registrar("Fase reiniciada.");
+        iniciarThreads();
     }
 
-    public void reiniciarJogo() {
+    public synchronized void reiniciarJogo() {
         comecar();
     }
 
-    public void verificarColisoes() {
+    public synchronized void verificarColisoes() {
         if (jogador.isDestruido()) {
             return;
         }
@@ -449,7 +659,7 @@ public class Jogo {
         }
     }
 
-    public boolean todosInimigosDerrotados() {
+    public synchronized boolean todosInimigosDerrotados() {
         for (Inimigo inimigo : inimigos) {
             if (!inimigo.isDestruido()) {
                 return false;
@@ -458,11 +668,11 @@ public class Jogo {
         return true;
     }
 
-    public void vencer() {
+    public synchronized void vencer() {
         this.estado = EstadoJogo.VITORIA;
     }
 
-    public boolean verificarFimJogo() {
+    public synchronized boolean verificarFimJogo() {
         if (jogador.isDestruido()) {
             this.estado = EstadoJogo.DERROTA;
             return true;

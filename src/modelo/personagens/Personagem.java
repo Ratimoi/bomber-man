@@ -7,8 +7,6 @@ import modelo.Direcao;
 import modelo.ElementoMapa;
 import modelo.Posicao;
 import modelo.Tabuleiro;
-import modelo.blocos.Bloco;
-import modelo.bombas.BombaArmadilha;
 
 abstract public class Personagem extends ElementoMapa implements IMovel, IDestrutivel {
     protected boolean vivo;
@@ -33,16 +31,6 @@ abstract public class Personagem extends ElementoMapa implements IMovel, IDestru
         if (tab.posicaoValida(posicao) && tab.isLivre(posicao)) {
             this.setPosicao(posicao);
             return;
-        }
-
-        if (tab.posicaoValida(posicao)) {
-            Bloco bloco = tab.getCelula(posicao).getBloco();
-
-            if (bloco instanceof BombaArmadilha) {
-                BombaArmadilha armadilha = (BombaArmadilha) bloco;
-                armadilha.getBombaOriginal().explodir(tab);
-                this.receberDano(tab);
-            }
         }
 
         throw new MovimentoInvalidoException();
